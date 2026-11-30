@@ -113,6 +113,7 @@ export function startCadence(params: CadenceParams): Cadence {
   let debounceWindow: DebounceWindow | undefined;
   // A heartbeat that already attempted a revision satisfies its trailing sync; retain newer
   // unsent revisions.
+  let lastTargetFact: BufferedFact | undefined;
   let stateRevision = 0;
   let lastSentRevision = -1;
 
@@ -236,7 +237,16 @@ export function startCadence(params: CadenceParams): Cadence {
     if (stopped || !isReportableUpdateState(state)) return undefined;
     lastReportableState = state;
     stateRevision += 1;
+    // Discovery must not wait behind the progress debounce window.
+    const targetFact = [...params.getBufferedFacts()]
+      .reverse()
+      .find((fact) => fact.kind === "targetVersion");
     if (state.type === "applying") return sendStateCheckInRetrying({ force: true });
+
+    if (targetFact !== undefined && targetFact !== lastTargetFact) {
+      lastTargetFact = targetFact;
+      if (debounceWindow !== undefined) return sendStateCheckInRetrying({ force: true });
+    }
 
     return scheduleDebouncedSync();
   });

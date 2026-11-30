@@ -17,7 +17,7 @@ const CHECK_IN_TIMEOUT_MS = 10_000;
  * `platformCode` directly), not nested under `failure` the way the internal,
  * on-disk shape carries them. */
 function toWireBufferedFact(fact: BufferedFact): WireBufferedFact {
-  if (fact.kind === "lifecycleState") return fact;
+  if (fact.kind !== "updateError") return fact;
   const { failure, kind, ...timestamps } = fact;
   return {
     kind,
@@ -66,7 +66,7 @@ export async function sendCheckIn(params: CheckInParams): Promise<CheckInRespons
 
   const parsed = await postProtocolRequest({
     url: `${params.connection.baseUrl}/check-in`,
-    credential: params.connection.credential,
+    projectToken: params.connection.projectToken,
     body,
     timeoutMs: CHECK_IN_TIMEOUT_MS,
     label: "check-in",

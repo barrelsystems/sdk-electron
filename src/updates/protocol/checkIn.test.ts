@@ -4,7 +4,7 @@ import { sendCheckIn, type CheckInParams } from "./checkIn.js";
 const baseParams: CheckInParams = {
   connection: {
     baseUrl: "https://ingest.example.com",
-    credential: "cred",
+    projectToken: "cred",
     installationId: "11111111-1111-1111-1111-111111111111",
   },
   sdkVersion: "0.0.1",
@@ -22,6 +22,38 @@ const baseParams: CheckInParams = {
 describe("sendCheckIn", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("sends target discovery and error context through the ordinary check-in", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+    vi.stubGlobal("fetch", fetchMock);
+    const stamps = {
+      firstObservedAt: "2026-01-01T00:00:00Z",
+      lastObservedAt: "2026-01-01T00:00:00Z",
+      occurrenceCount: 1,
+    };
+    await sendCheckIn({
+      ...baseParams,
+      bufferedFacts: [
+        { ...stamps, kind: "targetVersion", targetVersion: "2.0.0", channel: "beta" },
+        {
+          ...stamps,
+          kind: "updateError",
+          targetVersion: "2.0.0",
+          channel: "beta",
+          failure: {
+            phase: "download",
+            failureMode: "unknown",
+            platformCode: "x",
+            platform: "electron-updater",
+          },
+        },
+      ],
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toContain('"kind":"targetVersion"');
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toContain('"targetVersion":"2.0.0"');
+    expect(fetchMock.mock.calls[0]?.[1]?.body).not.toContain('"failure":');
   });
 
   it("returns the parsed response on success", async () => {

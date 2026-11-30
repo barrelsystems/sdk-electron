@@ -36,8 +36,7 @@ const program = Effect.gen(function* () {
 
   console.log(`electron test-service listening on http://localhost:${port}`);
 
-  // Without this, reaching the end of this generator closes the `Effect.scoped`
-  // scope below, interrupting the forked server fiber immediately.
+  // Keep the owning scope open until shutdown; returning would interrupt the server fiber.
   yield* Effect.never;
 }).pipe(Effect.scoped);
 

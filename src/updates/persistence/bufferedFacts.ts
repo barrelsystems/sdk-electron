@@ -23,11 +23,19 @@ export interface FactTimestamps {
  * of the whole `UpdateFailure`. */
 export type PersistedUpdateFailure = Omit<UpdateFailure, "title">;
 
+export interface TargetContext {
+  targetVersion?: string;
+  channel?: string;
+}
+
 export type BufferedFact =
-  | ({ kind: "lifecycleState"; state: UpdateState } & FactTimestamps)
-  | ({ kind: "updateError"; failure: PersistedUpdateFailure } & FactTimestamps);
+  | ({ kind: "lifecycleState"; state: UpdateState } & FactTimestamps & TargetContext)
+  | ({ kind: "updateError"; failure: PersistedUpdateFailure } & FactTimestamps & TargetContext)
+  | ({ kind: "targetVersion"; targetVersion: string; channel: string } & FactTimestamps);
 
 let buffer: BufferedFact[] = [];
+let targetVersion: string | undefined;
+let channel = "stable";
 let filePath: string | undefined;
 
 let store: PersistenceWriter | undefined;
@@ -35,9 +43,11 @@ let store: PersistenceWriter | undefined;
 /** Hydrates the in-memory buffer from disk. Call once at startup, before any fact is recorded. */
 export async function configureBufferedFacts(
   path: string,
-  options: { writeSnapshot?: (path: string, data: string) => Promise<void> } = {},
+  options: { writeSnapshot?: (path: string, data: string) => Promise<void>; channel?: string } = {},
 ): Promise<void> {
   filePath = path;
+  channel = options.channel ?? "stable";
+  targetVersion = undefined;
   store ??= createPersistenceWriter(
     () => filePath,
     () => ({ facts: buffer }),
@@ -66,6 +76,28 @@ export function clearBufferedFacts(sent: readonly BufferedFact[]): void {
   void store?.persist();
 }
 
+/** Discovery is durable independently of the adapter's later target lifetime. */
+export function recordTargetVersionFact(version: string | undefined): void {
+  if (version === targetVersion) return;
+
+  targetVersion = version;
+  if (version === undefined) return;
+
+  const now = new Date().toISOString();
+  upsert({
+    kind: "targetVersion",
+    targetVersion: version,
+    channel,
+    firstObservedAt: now,
+    lastObservedAt: now,
+    occurrenceCount: 1,
+  });
+}
+
+function targetContext(): TargetContext {
+  return targetVersion === undefined ? {} : { targetVersion, channel };
+}
+
 /** Appends an observed adapter-state transition, or merges it into a matching last entry. */
 export function recordLifecycleStateFact(state: UpdateState): void {
   // `checking` is SDK-activity, never installation state -- it must never
@@ -76,20 +108,28 @@ export function recordLifecycleStateFact(state: UpdateState): void {
   upsert({
     kind: "lifecycleState",
     state,
+    ...targetContext(),
     firstObservedAt: now,
     lastObservedAt: now,
     occurrenceCount: 1,
   });
+  if (state.type === "idle" || state.type === "failed" || state.type === "update-cancelled") {
+    targetVersion = undefined;
+  }
 }
 
 /** Appends an observed update error, or merges it into a matching last entry.
  * Strips `title` before storing -- it's never persisted, only derived at read time. */
-export function recordUpdateErrorFact(failure: UpdateFailure): void {
+export function recordUpdateErrorFact(
+  failure: UpdateFailure,
+  context: TargetContext = targetContext(),
+): void {
   const { title: _title, ...persisted } = failure;
   const now = new Date().toISOString();
   upsert({
     kind: "updateError",
     failure: persisted,
+    ...context,
     firstObservedAt: now,
     lastObservedAt: now,
     occurrenceCount: 1,
@@ -115,16 +155,20 @@ interface FactClassification {
 }
 
 function classify(fact: BufferedFact): FactClassification {
+  const context = JSON.stringify([fact.channel, fact.targetVersion]);
+  if (fact.kind === "targetVersion")
+    return { discriminant: `targetVersion:${context}`, priority: 1 };
+
   if (fact.kind === "updateError")
     return {
-      discriminant: `updateError:${JSON.stringify([fact.failure.phase, fact.failure.failureMode, fact.failure.platform, fact.failure.platformCode])}`,
+      discriminant: `${context}:updateError:${JSON.stringify([fact.failure.phase, fact.failure.failureMode, fact.failure.platform, fact.failure.platformCode])}`,
       priority: 1,
     };
 
   const state = fact.state;
   if (state.type === "failed")
     return {
-      discriminant: `lifecycleState:failed:${JSON.stringify([state.category, state.code, state.platformCode])}`,
+      discriminant: `${context}:lifecycleState:failed:${JSON.stringify([state.category, state.code, state.platformCode])}`,
       priority: 1,
     };
 
@@ -132,7 +176,7 @@ function classify(fact: BufferedFact): FactClassification {
     "progress" in state ? state.progress : "releaseNotes" in state ? state.releaseNotes : undefined;
 
   return {
-    discriminant: `lifecycleState:${JSON.stringify([state.type, detail])}`,
+    discriminant: `${context}:lifecycleState:${JSON.stringify([state.type, detail])}`,
     priority: TERMINAL_ADAPTER_STATES.has(state.type) ? 1 : 0,
   };
 }

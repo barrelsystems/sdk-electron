@@ -8,13 +8,13 @@ describe("postProtocolRequest", () => {
 
   const baseParams = {
     url: "https://ingest.example.com/check-in",
-    credential: "cred",
+    projectToken: "cred",
     body: { hello: "world" },
     timeoutMs: 10_000,
     label: "check-in",
   };
 
-  it("POSTs the body as JSON with a bearer-credential header, and returns the parsed response", async () => {
+  it("POSTs the body as JSON with a bearer-token header, and returns the parsed response", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: () =>

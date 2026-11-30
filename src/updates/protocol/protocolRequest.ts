@@ -4,7 +4,7 @@ import type { CheckInResponse } from "./wireTypes.js";
 
 export interface PostProtocolRequestParams {
   url: string;
-  credential: string;
+  projectToken: string;
   body: unknown;
   timeoutMs: number;
   /** Prefixes every log message, e.g. "check-in" or "pre-action-check". */
@@ -25,7 +25,7 @@ export async function postProtocolRequest(
     const response = await fetch(params.url, {
       method: "POST",
       headers: {
-        authorization: `Bearer ${params.credential}`,
+        authorization: `Bearer ${params.projectToken}`,
         "content-type": "application/json",
       },
       body: JSON.stringify(params.body),

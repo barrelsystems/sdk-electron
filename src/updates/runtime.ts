@@ -74,6 +74,7 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
         "apply-not-confirmed",
         "install",
         `expected ${expectedVersion}, running ${app.getVersion()}`,
+        { targetVersion: expectedVersion },
       );
     }
     void clearExpectedVersion();
@@ -95,8 +96,8 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
       throw new BarrelConfigError("Barrel: init() must run in Electron's main process.");
     }
 
-    if (config.credential.trim().length === 0) {
-      throw new BarrelConfigError("Barrel: init() requires a non-empty `credential`.");
+    if (config.projectToken.trim().length === 0) {
+      throw new BarrelConfigError("Barrel: init() requires a non-empty `projectToken`.");
     }
 
     if (
@@ -131,7 +132,7 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
     void Promise.all([
       getOrCreateInstallationId(installationIdPath),
       createUpdaterAdapter(),
-      environment.configureBufferedFacts(bufferedFactsPath),
+      environment.configureBufferedFacts(bufferedFactsPath, { channel }),
       getOrCreateTrustedKey(trustedKeyPath, PUBLIC_ED25519_KEY_PEM),
       configureVersionExpectation(versionExpectationPath),
     ])
@@ -155,7 +156,7 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
           adapter.onUpdateError((failure) => {
             void statusListeners.notify({ ...getStatus(), lastError: failure });
           });
-          const connection = { baseUrl, credential: config.credential, installationId };
+          const connection = { baseUrl, projectToken: config.projectToken, installationId };
 
           hostControl = environment.startHostControl({
             connection,

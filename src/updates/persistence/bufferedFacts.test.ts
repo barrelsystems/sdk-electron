@@ -20,8 +20,45 @@ describe("bufferedFacts", () => {
     dir = mkdtempSync(join(tmpdir(), "barrel-sdk-facts-"));
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    const facts = await import("./bufferedFacts.js");
+    await facts.waitForBufferedFactsPersistence();
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("persists discovery and keeps errors for different targets distinct", async () => {
+    const facts = await import("./bufferedFacts.js");
+    const path = join(dir, "facts.json");
+    await facts.configureBufferedFacts(path, { channel: "beta" });
+    facts.recordTargetVersionFact("2.0.0");
+    facts.recordTargetVersionFact("2.0.0");
+    facts.recordUpdateErrorFact(FAILURE);
+    facts.recordLifecycleStateFact({
+      type: "failed",
+      category: "download",
+      code: "unknown",
+      platformCode: "x",
+    });
+    facts.recordTargetVersionFact("2.0.1");
+    facts.recordUpdateErrorFact(FAILURE);
+    const sent = facts.getBufferedFacts();
+    expect(sent.filter((fact) => fact.kind === "targetVersion")).toHaveLength(2);
+    expect(
+      sent
+        .filter((fact) => fact.kind === "updateError")
+        .map((fact) => [fact.targetVersion, fact.channel]),
+    ).toEqual([
+      ["2.0.0", "beta"],
+      ["2.0.1", "beta"],
+    ]);
+    await facts.waitForBufferedFactsPersistence();
+    vi.resetModules();
+    const restored = await import("./bufferedFacts.js");
+    await restored.configureBufferedFacts(path);
+    expect(restored.getBufferedFacts()).toEqual(sent);
+    restored.clearBufferedFacts(restored.getBufferedFacts());
+    expect(restored.getBufferedFacts()).toEqual([]);
+    await restored.waitForBufferedFactsPersistence();
   });
 
   it("preserves an unsent equal-valued observation across repeated acknowledgments", async () => {

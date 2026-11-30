@@ -10,7 +10,7 @@ importers:
     devDependencies:
       '@barrel-kit/sdk-conformance-harness':
         specifier: github:barrelsystems/sdk-conformance-harness#dist
-        version: https://codeload.github.com/barrelsystems/sdk-conformance-harness/tar.gz/7fd367edad02319f251f937ad8461a6070487de8(redis@6.3.1)
+        version: https://codeload.github.com/barrelsystems/sdk-conformance-harness/tar.gz/ad42634be30e7285c941243f97f9875e3cfeecf8(redis@6.3.1)
       '@effect/platform-node':
         specifier: ^4.1.4
         version: 4.1.4(effect@4.1.4)(redis@6.3.1)
@@ -59,8 +59,8 @@ importers:
 
 packages:
 
-  '@barrel-kit/sdk-conformance-harness@https://codeload.github.com/barrelsystems/sdk-conformance-harness/tar.gz/7fd367edad02319f251f937ad8461a6070487de8':
-    resolution: {tarball: https://codeload.github.com/barrelsystems/sdk-conformance-harness/tar.gz/7fd367edad02319f251f937ad8461a6070487de8}
+  '@barrel-kit/sdk-conformance-harness@https://codeload.github.com/barrelsystems/sdk-conformance-harness/tar.gz/ad42634be30e7285c941243f97f9875e3cfeecf8':
+    resolution: {tarball: https://codeload.github.com/barrelsystems/sdk-conformance-harness/tar.gz/ad42634be30e7285c941243f97f9875e3cfeecf8}
     version: 0.0.1
     engines: {node: ^22.19.0 || ^24.11.0 || >=26.0.0}
     hasBin: true
@@ -1666,7 +1666,7 @@ packages:
 
 snapshots:
 
-  '@barrel-kit/sdk-conformance-harness@https://codeload.github.com/barrelsystems/sdk-conformance-harness/tar.gz/7fd367edad02319f251f937ad8461a6070487de8(redis@6.3.1)':
+  '@barrel-kit/sdk-conformance-harness@https://codeload.github.com/barrelsystems/sdk-conformance-harness/tar.gz/ad42634be30e7285c941243f97f9875e3cfeecf8(redis@6.3.1)':
     dependencies:
       '@effect/platform-node': 4.1.4(effect@4.1.4)(redis@6.3.1)
       commander: 15.1.0

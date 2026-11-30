@@ -1,26 +1,28 @@
 import type { UpdateState, ReportableUpdateState } from "../models/state.js";
 import type { UpdateFailureMode } from "../models/failure.js";
 import type { Phase } from "../models/failure.js";
-import type { FactTimestamps } from "../persistence/bufferedFacts.js";
+import type { TargetContext, FactTimestamps } from "../persistence/bufferedFacts.js";
 
 export const PROTOCOL_VERSION = 1;
 
 export interface BackendConnection {
   baseUrl: string;
-  credential: string;
+  projectToken: string;
   installationId: string;
 }
 
 /** The wire shape the backend's schema actually expects -- flatter than the
  * internally persisted `BufferedFact` (see `protocol/checkIn.ts`'s `toWireBufferedFact`). */
 export type WireBufferedFact =
-  | ({ kind: "lifecycleState"; state: UpdateState } & FactTimestamps)
+  | ({ kind: "lifecycleState"; state: UpdateState } & FactTimestamps & TargetContext)
   | ({
       kind: "updateError";
       phase: Phase;
       failureMode: UpdateFailureMode;
       platformCode: string;
-    } & FactTimestamps);
+    } & FactTimestamps &
+      TargetContext)
+  | ({ kind: "targetVersion"; targetVersion: string; channel: string } & FactTimestamps);
 
 export interface CheckInRequest {
   protocolVersion: typeof PROTOCOL_VERSION;

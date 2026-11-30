@@ -31,7 +31,7 @@ describe("mapElectronUpdaterError", () => {
     ["EDQUOT", "idle", "temp-storage-constraint", "download"],
     ["HTTP_ERROR_500", "idle", "download-transport-failed", "download"],
     ["ECONNREFUSED", "idle", "download-transport-failed", "download"],
-    // Pinned 6.8.11's real code and `main`'s current replacement name, both kept live.
+    // Legacy and current updater identifiers must retain the same classification.
     ["ERR_HTTP_RESPONSE_TOO_LARGE", "idle", "download-size-exceeded", "check"],
     ["ERR_UPDATER_RESPONSE_TOO_LARGE", "idle", "download-size-exceeded", "check"],
     ["ERR_UPDATER_LATEST_VERSION_NOT_FOUND", "idle", "manifest-unreachable", "check"],

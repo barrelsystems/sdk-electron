@@ -70,7 +70,7 @@ describe("startHostControl", () => {
     startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -92,7 +92,7 @@ describe("startHostControl", () => {
     startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: false,
@@ -115,7 +115,7 @@ describe("startHostControl", () => {
     startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -138,7 +138,7 @@ describe("startHostControl", () => {
     startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -166,7 +166,7 @@ describe("startHostControl", () => {
     startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -195,7 +195,7 @@ describe("startHostControl", () => {
     startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -224,7 +224,7 @@ describe("startHostControl", () => {
     startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -259,7 +259,7 @@ describe("startHostControl", () => {
     startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -284,7 +284,7 @@ describe("startHostControl", () => {
     startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -308,7 +308,7 @@ describe("startHostControl", () => {
     const control = startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -330,7 +330,7 @@ describe("startHostControl", () => {
     const control = startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -356,7 +356,7 @@ describe("startHostControl", () => {
     const control = startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -379,7 +379,7 @@ describe("startHostControl", () => {
     const control = startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -413,7 +413,7 @@ describe("startHostControl", () => {
     const control = startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: false,
@@ -435,7 +435,7 @@ describe("startHostControl", () => {
     const control = startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: false,
@@ -457,7 +457,7 @@ describe("startHostControl", () => {
     const control = startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: false,
@@ -479,7 +479,7 @@ describe("startHostControl", () => {
     const control = startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: false,
@@ -509,7 +509,7 @@ describe("startHostControl", () => {
     const control = startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -531,7 +531,7 @@ describe("startHostControl", () => {
     const control = startHostControl({
       connection: {
         baseUrl: "https://ingest.example.com",
-        credential: "cred",
+        projectToken: "cred",
         installationId: "id",
       },
       autoDownload: true,
@@ -551,7 +551,7 @@ describe("startHostControl", () => {
       stubUpdateEligibility("unrestricted");
       const adapter = createFakeAdapter({ initialState: { type: "available" } });
       const control = startHostControl({
-        connection: { baseUrl: "https://example.com", credential: "cred", installationId: "id" },
+        connection: { baseUrl: "https://example.com", projectToken: "cred", installationId: "id" },
         autoDownload: false,
         adapter,
         getTrustedKeyPem: () => "key",
@@ -579,7 +579,7 @@ describe("startHostControl", () => {
     const adapter = createFakeAdapter({ initialState: { type: "available" } });
     const onEligibility = vi.fn();
     const control = startHostControl({
-      connection: { baseUrl: "https://example.com", credential: "cred", installationId: "id" },
+      connection: { baseUrl: "https://example.com", projectToken: "cred", installationId: "id" },
       autoDownload: false,
       adapter,
       onEligibility,

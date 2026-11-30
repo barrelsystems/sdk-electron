@@ -7,7 +7,7 @@ pnpm typecheck
 pnpm check:examples
 ```
 
-Set `BARREL_CREDENTIAL` and, for local development, `BARREL_BASE_URL` and
+Set `BARREL_PROJECT_TOKEN` and, for local development, `BARREL_BASE_URL` and
 `BARREL_UPDATE_FEED_URL`. Run `pnpm start` inside either example directory.
 
 ## Native utility and visible framework transport

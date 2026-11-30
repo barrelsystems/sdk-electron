@@ -1,3 +1,4 @@
+import type { TargetContext } from "./persistence/bufferedFacts.js";
 import { recordUpdateErrorFact } from "./persistence/bufferedFacts.js";
 import type { UpdateState } from "./models/state.js";
 import type { UpdateFailure, UpdateFailureMode } from "./models/failure.js";
@@ -74,8 +75,9 @@ export function classifyAndRecordFailure(
   failureMode: UpdateFailureMode,
   phase: Phase,
   platformCode: string,
+  context?: TargetContext,
 ): { failure: UpdateFailure; state: Extract<UpdateState, { type: "failed" }> } {
   const built = buildFailureState(platform, failureMode, phase, platformCode);
-  recordUpdateErrorFact(built.failure);
+  recordUpdateErrorFact(built.failure, context);
   return built;
 }
