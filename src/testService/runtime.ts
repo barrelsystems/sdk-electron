@@ -79,7 +79,7 @@ export async function initialize(config: CreateAdapterRequest): Promise<void> {
   }
   captureDebugMessages();
   sdk.init({
-    credential: "test-service",
+    projectToken: "test-service",
     baseUrl: config.checkInBaseUrl,
     ...(config.debug === undefined ? {} : { debug: config.debug }),
     updates: {

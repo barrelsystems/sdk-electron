@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // exists when needed) -- a host app must never also check
 // electron-squirrel-startup, and must call init() before creating a window.
 init({
-  credential: process.env.BARREL_CREDENTIAL ?? "",
+  projectToken: process.env.BARREL_PROJECT_TOKEN ?? "",
   baseUrl: process.env.BARREL_BASE_URL,
   debug: true,
   updates: {

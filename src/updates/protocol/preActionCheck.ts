@@ -21,7 +21,7 @@ export async function checkPreAction(
 ): Promise<UpdateEligibility | undefined> {
   const parsed = await postProtocolRequest({
     url: `${params.connection.baseUrl}/pre-action-check`,
-    credential: params.connection.credential,
+    projectToken: params.connection.projectToken,
     body: {
       protocolVersion: PROTOCOL_VERSION,
       installationId: params.connection.installationId,

@@ -1,3 +1,4 @@
+import { recordTargetVersionFact } from "../persistence/bufferedFacts.js";
 import { app } from "electron";
 import { release } from "node:os";
 import { classifyAndRecordFailure } from "../errorTaxonomy.js";
@@ -118,6 +119,8 @@ export function createElectronUpdaterAdapter(updater: ElectronUpdaterLike): Upda
       const comparison = compareOsVersions(release(), minimumSystemVersion);
       // electron-updater's own default fails open on an unparseable version too.
       if (comparison === null || comparison >= 0) return true;
+      targetVersion = updateInfo.version;
+      recordTargetVersionFact(targetVersion);
       const built = classifyAndRecordFailure(
         "electron-updater",
         "platform-unsupported",
@@ -157,6 +160,7 @@ export function createElectronUpdaterAdapter(updater: ElectronUpdaterLike): Upda
       currentPhase = "download";
       currentReleaseNotes = normalizeReleaseNotes(info?.releaseNotes);
       targetVersion = info?.version;
+      recordTargetVersionFact(targetVersion);
       void setState(withReleaseNotes({ type: "available" }, currentReleaseNotes));
     });
   });

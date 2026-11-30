@@ -24,6 +24,6 @@ function startHostControl(params: HostControlParams): HostControl {
 export const sdk = createRuntime({
   startCadence,
   startHostControl,
-  configureBufferedFacts: (path) =>
-    configureBufferedFacts(path, { writeSnapshot: writeBufferSnapshot }),
+  configureBufferedFacts: (path, options) =>
+    configureBufferedFacts(path, { ...options, writeSnapshot: writeBufferSnapshot }),
 });

@@ -1,3 +1,4 @@
+import { recordTargetVersionFact } from "../persistence/bufferedFacts.js";
 import type { AutoUpdater } from "electron";
 import { classifyAndRecordFailure } from "../errorTaxonomy.js";
 import type { Phase } from "../models/failure.js";
@@ -63,6 +64,7 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
   updater.on("update-downloaded", (_event, releaseNotes, releaseName) => {
     guardAdapterCallback("electron-builtin:update-downloaded", () => {
       targetVersion = releaseName !== "" ? releaseName : undefined;
+      recordTargetVersionFact(targetVersion);
       void setState({
         type: "downloaded",
         ...(releaseNotes !== "" && releaseNotes !== undefined && { releaseNotes }),

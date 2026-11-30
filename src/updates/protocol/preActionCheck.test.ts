@@ -15,7 +15,7 @@ describe("checkPreAction", () => {
   const baseParams = {
     connection: {
       baseUrl: "https://ingest.example.com",
-      credential: "cred",
+      projectToken: "cred",
       installationId: "11111111-1111-1111-1111-111111111111",
     },
     stage: "pre-download" as const,

@@ -1,5 +1,8 @@
 # Barrel for Electron
 
+[![CI](https://github.com/barrelsystems/sdk-electron/actions/workflows/ci.yml/badge.svg)](https://github.com/barrelsystems/sdk-electron/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 Release reporting and update eligibility for Electron applications. Requires Electron 30 or later. The optional
 `electron-updater` supports macOS, Windows and Linux; the built-in updater supports
 macOS and Windows.
@@ -17,7 +20,7 @@ npm install github:barrelsystems/sdk-electron
 ```ts
 import { init, Updates } from "@barrel-kit/sdk-electron";
 
-init({ credential: "your-project-sdk-credential", updates: { autoDownload: false } });
+init({ projectToken: "your-project-token", updates: { autoDownload: false } });
 
 const subscription = Updates.subscribe((status) => {
   /* render status */
@@ -34,12 +37,12 @@ subscription.remove();
 
 ## Configuration
 
-| Setting      | Default         | Purpose                                      |
-| ------------ | --------------- | -------------------------------------------- |
-| `credential` | Required        | Project SDK credential.                      |
-| `baseUrl`    | Barrel endpoint | Reporting endpoint override for development. |
-| `debug`      | `false`         | Diagnostic logging.                          |
-| `updates`    | Defaults below  | Update-specific configuration.               |
+| Setting        | Default         | Purpose                                                                                               |
+| -------------- | --------------- | ----------------------------------------------------------------------------------------------------- |
+| `projectToken` | Required        | Non-secret identifier for the Barrel project this install reports to. Safe to embed in a shipped app. |
+| `baseUrl`      | Barrel endpoint | Reporting endpoint override for development.                                                          |
+| `debug`        | `false`         | Diagnostic logging.                                                                                   |
+| `updates`      | Defaults below  | Update-specific configuration.                                                                        |
 
 Fields inside `updates`:
 
@@ -97,3 +100,7 @@ handler calls `Updates.apply()`. Automatic download stays in the native utility.
 
 - [Run the packaging examples](examples/README.md)
 - [Report a problem](https://github.com/barrelsystems/sdk-electron/issues)
+
+### Built-in updater target versions
+
+The built-in Electron updater first supplies a target at `update-downloaded`, so earlier discovery cannot be reported. Barrel records the event's nonempty `releaseName` as supplied. If a feed uses a human-readable name rather than the application's version, that value cannot reliably be compared with the running version. An empty release name leaves the target unknown.

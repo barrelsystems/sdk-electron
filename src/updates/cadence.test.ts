@@ -103,7 +103,7 @@ function baseCadenceParams(overrides: Partial<Parameters<typeof startCadence>[0]
   return {
     connection: {
       baseUrl: "http://localhost",
-      credential: "test",
+      projectToken: "test",
       installationId: "test-installation",
     },
     checkInIntervalMs: 900_000,
@@ -422,6 +422,72 @@ it("a state-triggered sync waits out an in-flight periodic tick rather than bein
     expect(sendCheckIn).toHaveBeenCalledTimes(2);
     const lastCall = vi.mocked(sendCheckIn).mock.calls.at(-1)?.[0];
     expect(lastCall?.lifecycleState).toEqual({ type: "applying" });
+  } finally {
+    cadence.stop();
+  }
+});
+
+it("sends target discovery inside a progress debounce window after an in-flight send", async () => {
+  vi.useFakeTimers();
+  const hub = createStateChangeHub();
+  const facts: import("./persistence/bufferedFacts.js").BufferedFact[] = [];
+  const cadence = startCadence(
+    baseCadenceParams({ subscribeToStateChanges: hub.subscribe, getBufferedFacts: () => facts }),
+  );
+  try {
+    await cadence.ready;
+    await hub.emit({ type: "downloading", progress: 1 });
+    let finish = () => {};
+    vi.mocked(sendCheckIn).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve(undefined);
+        }),
+    );
+    const heartbeat = cadence.checkNow();
+    facts.push({
+      kind: "targetVersion",
+      targetVersion: "2.0.0",
+      channel: "stable",
+      firstObservedAt: "2026-01-01T00:00:00Z",
+      lastObservedAt: "2026-01-01T00:00:00Z",
+      occurrenceCount: 1,
+    });
+    const discovered = hub.emit({ type: "available" });
+    const before = vi.mocked(sendCheckIn).mock.calls.length;
+    finish();
+    await Promise.all([heartbeat, discovered]);
+    expect(sendCheckIn).toHaveBeenCalledTimes(before + 1);
+    expect(vi.mocked(sendCheckIn).mock.calls.at(-1)?.[0]?.bufferedFacts).toEqual(facts);
+  } finally {
+    cadence.stop();
+  }
+});
+
+it("opens the normal debounce window after the first target discovery", async () => {
+  vi.useFakeTimers();
+  const hub = createStateChangeHub();
+  const facts: import("./persistence/bufferedFacts.js").BufferedFact[] = [];
+  const cadence = startCadence(
+    baseCadenceParams({ subscribeToStateChanges: hub.subscribe, getBufferedFacts: () => facts }),
+  );
+  try {
+    await cadence.ready;
+    facts.push({
+      kind: "targetVersion",
+      targetVersion: "2.0.0",
+      channel: "stable",
+      firstObservedAt: "2026-01-01T00:00:00Z",
+      lastObservedAt: "2026-01-01T00:00:00Z",
+      occurrenceCount: 1,
+    });
+    await hub.emit({ type: "available" });
+    expect(sendCheckIn).toHaveBeenCalledTimes(2);
+    const repeated = hub.emit({ type: "available" });
+    expect(sendCheckIn).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(5000);
+    await repeated;
+    expect(sendCheckIn).toHaveBeenCalledTimes(3);
   } finally {
     cadence.stop();
   }

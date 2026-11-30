@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
+import { getBufferedFacts } from "../persistence/bufferedFacts.js";
 import { release } from "node:os";
 import {
   createElectronUpdaterAdapter,
@@ -362,6 +363,16 @@ describe("createElectronUpdaterAdapter", () => {
     });
 
     expect(supported).toBe(false);
+    expect(getBufferedFacts()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "targetVersion",
+          targetVersion: "2.0.0",
+          channel: "stable",
+        }),
+        expect.objectContaining({ kind: "updateError", targetVersion: "2.0.0", channel: "stable" }),
+      ]),
+    );
     expect(adapter.getUpdateState()).toEqual({
       type: "failed",
       category: "updater",

@@ -70,7 +70,7 @@ describe("init", () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false });
     vi.stubGlobal("fetch", fetchMock);
     const { init } = await import("./index.js");
-    const config = { credential: "cred", updates: { channel: "beta" } };
+    const config = { projectToken: "cred", updates: { channel: "beta" } };
     init(config);
     config.updates.channel = "stable";
 
@@ -87,7 +87,7 @@ describe("init", () => {
       const fetchMock = vi.fn().mockResolvedValue({ ok: false });
       vi.stubGlobal("fetch", fetchMock);
       const { init } = await import("./index.js");
-      init({ credential: "cred", updates: channel === undefined ? {} : { channel } });
+      init({ projectToken: "cred", updates: channel === undefined ? {} : { channel } });
 
       await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
       const call = fetchMock.mock.calls[0];
@@ -114,10 +114,10 @@ describe("init", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("throws a typed, synchronous error for a blank credential", async () => {
+  it("throws a typed, synchronous error for a blank project token", async () => {
     const { init } = await import("./index.js");
     const { BarrelConfigError } = await import("./errors.js");
-    expect(() => init({ credential: "   " })).toThrow(BarrelConfigError);
+    expect(() => init({ projectToken: "   " })).toThrow(BarrelConfigError);
   });
 
   it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
@@ -126,7 +126,7 @@ describe("init", () => {
       const { init } = await import("./index.js");
       const { BarrelConfigError } = await import("./errors.js");
 
-      expect(() => init({ credential: "cred", updates: { checkInIntervalMs } })).toThrow(
+      expect(() => init({ projectToken: "cred", updates: { checkInIntervalMs } })).toThrow(
         BarrelConfigError,
       );
     },
@@ -136,7 +136,7 @@ describe("init", () => {
     const { init } = await import("./index.js");
     const { BarrelConfigError } = await import("./errors.js");
     expect(() =>
-      init({ credential: "cred", updates: { holdCacheMaxAge: 8 * 24 * 60 * 60 * 1000 } }),
+      init({ projectToken: "cred", updates: { holdCacheMaxAge: 8 * 24 * 60 * 60 * 1000 } }),
     ).toThrow(BarrelConfigError);
   });
 
@@ -144,7 +144,7 @@ describe("init", () => {
     (process as { type?: string }).type = "renderer";
     const { init } = await import("./index.js");
     const { BarrelConfigError } = await import("./errors.js");
-    expect(() => init({ credential: "cred" })).toThrow(BarrelConfigError);
+    expect(() => init({ projectToken: "cred" })).toThrow(BarrelConfigError);
   });
 
   it("is a silent no-op on a second call — never throws, never reconfigures", async () => {
@@ -153,8 +153,8 @@ describe("init", () => {
       vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }),
     );
     const { init } = await import("./index.js");
-    init({ credential: "cred" });
-    expect(() => init({ credential: "cred-2" })).not.toThrow();
+    init({ projectToken: "cred" });
+    expect(() => init({ projectToken: "cred-2" })).not.toThrow();
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
   });
 
@@ -193,7 +193,7 @@ describe("init", () => {
     );
 
     const { init, Updates } = await import("./index.js");
-    init({ credential: "cred" });
+    init({ projectToken: "cred" });
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
 
     expect(snapshotOf(Updates).lastError).toMatchObject({
@@ -202,6 +202,14 @@ describe("init", () => {
       platform: "version-check",
       platformCode: "expected 2.0.0, running 1.0.0",
     });
+    const { getBufferedFacts } = await import("./updates/persistence/bufferedFacts.js");
+    expect(getBufferedFacts()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "updateError", targetVersion: "2.0.0" }),
+      ]),
+    );
+    const restartError = getBufferedFacts().find((fact) => fact.kind === "updateError");
+    expect(restartError?.channel).toBeUndefined();
   });
 
   it("a matching expected version clears the marker and records nothing", async () => {
@@ -209,7 +217,7 @@ describe("init", () => {
     writeFileSync(expectationPath, JSON.stringify({ expectedVersion: "1.0.0" }));
 
     const { init, Updates } = await import("./index.js");
-    init({ credential: "cred" });
+    init({ projectToken: "cred" });
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
 
     expect(snapshotOf(Updates).lastError).toBeUndefined();
@@ -231,7 +239,7 @@ describe("init", () => {
     const { init, Updates } = await import("./index.js");
     const events: unknown[] = [];
     Updates.subscribe((event) => events.push(event));
-    init({ credential: "cred" });
+    init({ projectToken: "cred" });
 
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
     fakeAdapter.emit({ type: "checking" });
@@ -250,7 +258,7 @@ describe("init", () => {
       vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }),
     );
     const { init, Updates } = await import("./index.js");
-    init({ credential: "cred" });
+    init({ projectToken: "cred" });
     // host-control's own internal listener attaches once init() resolves --
     // this is the signal that the adapter itself is now ready.
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
@@ -273,7 +281,7 @@ describe("init", () => {
       vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }),
     );
     const { init, Updates } = await import("./index.js");
-    init({ credential: "cred" });
+    init({ projectToken: "cred" });
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
 
     const events: unknown[] = [];
@@ -299,7 +307,7 @@ describe("init", () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
     const { init } = await import("./index.js");
-    init({ credential: "cred" });
+    init({ projectToken: "cred" });
 
     expect(fetchSpy).not.toHaveBeenCalled();
 
@@ -307,7 +315,7 @@ describe("init", () => {
   });
   it("isolates snapshots between subscribers and from runtime state", async () => {
     const { init, Updates } = await import("./index.js");
-    init({ credential: "cred" });
+    init({ projectToken: "cred" });
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
     Updates.subscribe(() => {
       throw new Error("broken observer");
