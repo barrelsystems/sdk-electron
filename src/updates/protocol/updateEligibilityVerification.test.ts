@@ -21,6 +21,7 @@ describe("verifyAndParseUpdateEligibility", () => {
     '{"type":"held"}',
     '{"type":"held","issuedAt":"x","environment":"test","reason":42}',
     '{"type":"eligible","issuedAt":"x","environment":"test","priority":"urgent"}',
+    '{"type":"unrestricted","issuedAt":"x","environment":"test","releaseNotes":42}',
   ])("rejects a signed malformed UpdateEligibility: %s", (updateEligibility) => {
     const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 
@@ -54,6 +55,42 @@ describe("verifyAndParseUpdateEligibility", () => {
       issuedAt: "2026-01-01T00:00:00Z",
       environment: "production",
     });
+  });
+
+  it.each(["held", "eligible"] as const)("round-trips releaseNotes on a %s decision", (type) => {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const updateEligibility = JSON.stringify({
+      type,
+      issuedAt: "2026-01-01T00:00:00Z",
+      environment: "production",
+      releaseNotes: "Backend-authored notes.",
+    });
+    const response: CheckInResponse = {
+      protocolVersion: 1,
+      updateEligibility,
+      signature: signUpdateEligibility(updateEligibility, privateKey),
+    };
+
+    expect(verifyAndParseUpdateEligibility(response, toPem(publicKey))).toMatchObject({
+      releaseNotes: "Backend-authored notes.",
+    });
+  });
+
+  it("omits releaseNotes rather than synthesizing it when the decision carries none", () => {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const updateEligibility = JSON.stringify({
+      type: "unrestricted",
+      issuedAt: "2026-01-01T00:00:00Z",
+      environment: "production",
+    });
+    const response: CheckInResponse = {
+      protocolVersion: 1,
+      updateEligibility,
+      signature: signUpdateEligibility(updateEligibility, privateKey),
+    };
+
+    const parsed = verifyAndParseUpdateEligibility(response, toPem(publicKey));
+    expect(parsed && "releaseNotes" in parsed).toBe(false);
   });
 
   it("fails open (undefined) when the updateEligibility is tampered with after signing", () => {

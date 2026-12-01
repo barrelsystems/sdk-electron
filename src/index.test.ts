@@ -19,7 +19,7 @@ vi.mock("electron", () => ({
 // src/updates/adapters/*.test.ts) -- this keeps it from exercising real
 // electron-updater construction, which needs a real Electron process.
 const fakeAdapter = vi.hoisted(() => {
-  const listeners: ((state: { type: string }) => void)[] = [];
+  const listeners: ((state: { type: string; releaseNotes?: string }) => void)[] = [];
   const errorListeners: ((failure: unknown) => void)[] = [];
   return {
     getUpdateState: () => ({ type: "idle" }),
@@ -27,14 +27,14 @@ const fakeAdapter = vi.hoisted(() => {
     downloadUpdate: () => {},
     quitAndInstall: () => {},
     getLastUpdateError: () => undefined,
-    onStateChange: (listener: (state: { type: string }) => void) => {
+    onStateChange: (listener: (state: { type: string; releaseNotes?: string }) => void) => {
       listeners.push(listener);
     },
     onUpdateError: (listener: (failure: unknown) => void) => {
       errorListeners.push(listener);
     },
     listenerCount: () => listeners.length,
-    emit: (state: { type: string }) => {
+    emit: (state: { type: string; releaseNotes?: string }) => {
       for (const listener of listeners) listener(state);
     },
     reset: () => {
@@ -161,6 +161,46 @@ describe("init", () => {
   it("subscription eligibility is undefined before any successful check-in", async () => {
     const { Updates } = await import("./index.js");
     expect(snapshotOf(Updates).eligibility).toBeUndefined();
+  });
+
+  it("a verified eligibility's releaseNotes doesn't collide with the adapter's own release notes on state", async () => {
+    vi.doMock("./updates/protocol/updateEligibilityVerification.js", () => ({
+      verifyAndParseUpdateEligibility: () => ({
+        type: "eligible",
+        issuedAt: "2026-01-01T00:00:00Z",
+        environment: "production",
+        releaseNotes: "Backend-authored notes.",
+      }),
+    }));
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({ protocolVersion: 1, updateEligibility: "{}", signature: "sig" }),
+      }),
+    );
+
+    const { init, Updates } = await import("./index.js");
+    const events: unknown[] = [];
+    Updates.subscribe((event) => events.push(event));
+    init({ projectToken: "cred" });
+    await vi.waitFor(() =>
+      expect(events.at(-1)).toMatchObject({ eligibility: { releaseNotes: expect.any(String) } }),
+    );
+
+    expect(events.at(-1)).toMatchObject({
+      eligibility: { type: "eligible", releaseNotes: "Backend-authored notes." },
+    });
+
+    fakeAdapter.emit({ type: "available", releaseNotes: "Adapter-sourced notes." });
+    expect(events.at(-1)).toMatchObject({
+      state: { releaseNotes: "Adapter-sourced notes." },
+      eligibility: { releaseNotes: "Backend-authored notes." },
+    });
+
+    vi.doUnmock("./updates/protocol/updateEligibilityVerification.js");
   });
 
   it("subscription lastError falls back to the most recent buffered updateError fact when the adapter has none in memory", async () => {

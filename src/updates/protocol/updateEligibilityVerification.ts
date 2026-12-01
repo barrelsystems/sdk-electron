@@ -33,6 +33,7 @@ function isUpdateEligibility(value: unknown): value is UpdateEligibility {
   if (!("issuedAt" in value) || typeof value.issuedAt !== "string") return false;
   if (!("environment" in value) || typeof value.environment !== "string") return false;
   if (!("type" in value)) return false;
+  if ("releaseNotes" in value && typeof value.releaseNotes !== "string") return false;
 
   switch (value.type) {
     case "unrestricted":
