@@ -57,27 +57,24 @@ describe("verifyAndParseUpdateEligibility", () => {
     });
   });
 
-  it.each(["held", "eligible"] as const)(
-    "round-trips releaseNotes on a %s decision",
-    (type) => {
-      const { publicKey, privateKey } = generateKeyPairSync("ed25519");
-      const updateEligibility = JSON.stringify({
-        type,
-        issuedAt: "2026-01-01T00:00:00Z",
-        environment: "production",
-        releaseNotes: "Backend-authored notes.",
-      });
-      const response: CheckInResponse = {
-        protocolVersion: 1,
-        updateEligibility,
-        signature: signUpdateEligibility(updateEligibility, privateKey),
-      };
+  it.each(["held", "eligible"] as const)("round-trips releaseNotes on a %s decision", (type) => {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const updateEligibility = JSON.stringify({
+      type,
+      issuedAt: "2026-01-01T00:00:00Z",
+      environment: "production",
+      releaseNotes: "Backend-authored notes.",
+    });
+    const response: CheckInResponse = {
+      protocolVersion: 1,
+      updateEligibility,
+      signature: signUpdateEligibility(updateEligibility, privateKey),
+    };
 
-      expect(verifyAndParseUpdateEligibility(response, toPem(publicKey))).toMatchObject({
-        releaseNotes: "Backend-authored notes.",
-      });
-    },
-  );
+    expect(verifyAndParseUpdateEligibility(response, toPem(publicKey))).toMatchObject({
+      releaseNotes: "Backend-authored notes.",
+    });
+  });
 
   it("omits releaseNotes rather than synthesizing it when the decision carries none", () => {
     const { publicKey, privateKey } = generateKeyPairSync("ed25519");
