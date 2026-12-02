@@ -14,7 +14,7 @@ import type {
 const CHECK_IN_TIMEOUT_MS = 10_000;
 
 /** The backend expects `updateError` facts flattened (`phase`/`failureMode`/
- * `platformCode` directly), not nested under `failure` the way the internal,
+ * `errorCode` directly), not nested under `failure` the way the internal,
  * on-disk shape carries them. */
 function toWireBufferedFact(fact: BufferedFact): WireBufferedFact {
   if (fact.kind !== "updateError") return fact;
@@ -23,7 +23,7 @@ function toWireBufferedFact(fact: BufferedFact): WireBufferedFact {
     kind,
     phase: failure.phase,
     failureMode: failure.failureMode,
-    platformCode: failure.platformCode,
+    errorCode: failure.errorCode,
     ...timestamps,
   };
 }
@@ -31,6 +31,7 @@ function toWireBufferedFact(fact: BufferedFact): WireBufferedFact {
 export interface CheckInParams {
   connection: BackendConnection;
   sdkVersion: string;
+  adapter: string;
   channel: string;
   observedVersion: string;
   platform: string;
@@ -53,6 +54,7 @@ export async function sendCheckIn(params: CheckInParams): Promise<CheckInRespons
     eventId: randomUUID(),
     checkedInAt: new Date().toISOString(),
     sdkVersion: params.sdkVersion,
+    adapter: params.adapter,
     channel: params.channel,
     observedVersion: params.observedVersion,
     platform: params.platform,

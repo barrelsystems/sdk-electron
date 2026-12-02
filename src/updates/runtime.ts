@@ -173,6 +173,7 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
             retryInstallationPersistence: retryInstallationIdPersistence,
             checkInIntervalMs,
             sdkVersion: __SDK_VERSION__,
+            adapter: adapter.id,
             channel,
             attributes,
             log: debugLog,

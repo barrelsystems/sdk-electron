@@ -196,9 +196,8 @@ export function createElectronUpdaterAdapter(updater: ElectronUpdaterLike): Upda
     const error = value instanceof Error ? value : new Error(String(value));
     const native = error as Error & { code?: string };
     const { failureMode, phase } = mapElectronUpdaterError(native, currentPhase);
-    const platformCode =
-      native.code ?? (native.name === "ElevationDeniedError" ? native.name : native.message);
-    const built = classifyAndRecordFailure("electron-updater", failureMode, phase, platformCode);
+    const errorCode = native.code ?? (native.name === "ElevationDeniedError" ? native.name : null);
+    const built = classifyAndRecordFailure("electron-updater", failureMode, phase, errorCode);
     recordFailure(built.failure);
     void setState(built.state);
     currentPhase = "idle";
@@ -227,6 +226,7 @@ export function createElectronUpdaterAdapter(updater: ElectronUpdaterLike): Upda
   }
 
   return {
+    id: "electron-updater",
     checkForUpdates() {
       if (!canStartCheck(state)) return;
 

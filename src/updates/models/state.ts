@@ -11,8 +11,8 @@ export type UpdateState =
   | {
       type: "failed";
       category: FailureCategory;
-      code: UpdateFailureMode;
-      platformCode: string;
+      failureMode: UpdateFailureMode;
+      errorCode: string | null;
     };
 
 /** `checking` is SDK-activity, not installation state -- it's a side effect

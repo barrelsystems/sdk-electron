@@ -212,7 +212,7 @@ describe("init", () => {
       failureMode: "download-transport-failed",
       title: "ignored -- never read back from here",
       platform: "electron-updater",
-      platformCode: "ENOTFOUND",
+      errorCode: "ENOTFOUND",
     });
 
     const { Updates } = await import("./index.js");
@@ -222,7 +222,7 @@ describe("init", () => {
       failureMode: "download-transport-failed",
       title: "The update download failed at the network layer.",
       platform: "electron-updater",
-      platformCode: "ENOTFOUND",
+      errorCode: "ENOTFOUND",
     });
   });
 
@@ -240,7 +240,7 @@ describe("init", () => {
       phase: "install",
       failureMode: "apply-not-confirmed",
       platform: "version-check",
-      platformCode: "expected 2.0.0, running 1.0.0",
+      errorCode: "expected 2.0.0, running 1.0.0",
     });
     const { getBufferedFacts } = await import("./updates/persistence/bufferedFacts.js");
     expect(getBufferedFacts()).toEqual(

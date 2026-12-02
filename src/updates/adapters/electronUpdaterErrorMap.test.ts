@@ -94,13 +94,13 @@ describe("mapElectronUpdaterError", () => {
         failureMode: mode,
         title: resolveFailureTitle(mode),
         platform: "electron-updater",
-        platformCode: code,
+        errorCode: code,
       });
       expect(adapter.getUpdateState()).toEqual({
         type: "failed",
         category: categoryForPhase(phase),
-        code: mode,
-        platformCode: code,
+        failureMode: mode,
+        errorCode: code,
       });
 
       updater.emit("update-not-available");

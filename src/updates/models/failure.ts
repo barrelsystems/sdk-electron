@@ -36,5 +36,5 @@ export interface UpdateFailure {
   /** Resolved from a static lookup table at return time -- never persisted or transmitted. */
   title: string;
   platform: "electron-updater" | "electron-builtin" | "version-check";
-  platformCode: string;
+  errorCode: string | null;
 }

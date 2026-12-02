@@ -161,14 +161,14 @@ function classify(fact: BufferedFact): FactClassification {
 
   if (fact.kind === "updateError")
     return {
-      discriminant: `${context}:updateError:${JSON.stringify([fact.failure.phase, fact.failure.failureMode, fact.failure.platform, fact.failure.platformCode])}`,
+      discriminant: `${context}:updateError:${JSON.stringify([fact.failure.phase, fact.failure.failureMode, fact.failure.platform, fact.failure.errorCode])}`,
       priority: 1,
     };
 
   const state = fact.state;
   if (state.type === "failed")
     return {
-      discriminant: `${context}:lifecycleState:failed:${JSON.stringify([state.category, state.code, state.platformCode])}`,
+      discriminant: `${context}:lifecycleState:failed:${JSON.stringify([state.category, state.failureMode, state.errorCode])}`,
       priority: 1,
     };
 

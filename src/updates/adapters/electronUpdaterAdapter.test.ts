@@ -146,15 +146,15 @@ describe("createElectronUpdaterAdapter", () => {
     expect(adapter.getUpdateState()).toEqual({
       type: "failed",
       category: "download",
-      code: "signature-missing",
-      platformCode: "ERR_UPDATER_MANIFEST_NOT_SIGNED",
+      failureMode: "signature-missing",
+      errorCode: "ERR_UPDATER_MANIFEST_NOT_SIGNED",
     });
     expect(adapter.getLastUpdateError()).toEqual({
       phase: "verify",
       failureMode: "signature-missing",
       title: "The update manifest has no signature.",
       platform: "electron-updater",
-      platformCode: "ERR_UPDATER_MANIFEST_NOT_SIGNED",
+      errorCode: "ERR_UPDATER_MANIFEST_NOT_SIGNED",
     });
   });
 
@@ -179,7 +179,7 @@ describe("createElectronUpdaterAdapter", () => {
     });
   });
 
-  it("falls back to unknown for an unmapped code, carrying it as platformCode", () => {
+  it("falls back to unknown for an unmapped code, carrying it as errorCode", () => {
     const updater = createFakeUpdater();
     const adapter = createElectronUpdaterAdapter(updater);
 
@@ -187,7 +187,7 @@ describe("createElectronUpdaterAdapter", () => {
 
     expect(adapter.getLastUpdateError()).toMatchObject({
       failureMode: "unknown",
-      platformCode: "ERR_SOMETHING_NEW",
+      errorCode: "ERR_SOMETHING_NEW",
     });
   });
 
@@ -204,7 +204,7 @@ describe("createElectronUpdaterAdapter", () => {
       failureMode: "install-auth-required-or-failed",
       phase: "install",
       platform: "electron-updater",
-      platformCode: "ElevationDeniedError",
+      errorCode: "ElevationDeniedError",
     });
   });
 
@@ -376,8 +376,8 @@ describe("createElectronUpdaterAdapter", () => {
     expect(adapter.getUpdateState()).toEqual({
       type: "failed",
       category: "updater",
-      code: "platform-unsupported",
-      platformCode: "isUpdateSupported:minimumSystemVersion",
+      failureMode: "platform-unsupported",
+      errorCode: "isUpdateSupported:minimumSystemVersion",
     });
     expect(adapter.getLastUpdateError()).toMatchObject({
       phase: "config",
@@ -441,7 +441,7 @@ describe("createElectronUpdaterAdapter", () => {
     adapter.downloadUpdate();
 
     await vi.waitFor(() => expect(adapter.getUpdateState().type).toBe("failed"));
-    expect(adapter.getLastUpdateError()?.platformCode).toBe("native transport");
+    expect(adapter.getLastUpdateError()?.errorCode).toBeNull();
   });
 
   it("classifies a synchronous installer throw instead of reporting successful handoff", async () => {
@@ -455,6 +455,6 @@ describe("createElectronUpdaterAdapter", () => {
     await adapter.quitAndInstall();
 
     expect(adapter.getUpdateState().type).toBe("failed");
-    expect(adapter.getLastUpdateError()?.platformCode).toBe("native installer");
+    expect(adapter.getLastUpdateError()?.errorCode).toBeNull();
   });
 });
