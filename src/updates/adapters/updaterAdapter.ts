@@ -8,6 +8,7 @@ export function canStartCheck(state: UpdateState): boolean {
 }
 
 export interface UpdaterAdapter {
+  readonly id: "electron-updater" | "electron-builtin";
   checkForUpdates(): void;
   downloadUpdate(): void;
   /** Resolves only once `applying` has been reported -- awaited so the

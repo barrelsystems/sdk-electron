@@ -108,6 +108,7 @@ function baseCadenceParams(overrides: Partial<Parameters<typeof startCadence>[0]
     },
     checkInIntervalMs: 900_000,
     sdkVersion: "test",
+    adapter: "electron-updater",
     channel: "stable",
     attributes: {},
     retryInstallationPersistence: () => {},

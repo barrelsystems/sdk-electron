@@ -27,6 +27,7 @@ function createFakeAdapter({
   let listener: ((state: UpdateState) => void) | undefined;
 
   return {
+    id: "electron-updater" as const,
     checkForUpdates: vi.fn(),
     downloadUpdate: vi.fn(),
     quitAndInstall: vi.fn(),
@@ -243,8 +244,8 @@ describe("startHostControl", () => {
     adapter.emit({
       type: "failed",
       category: "updater",
-      code: "install-write-failed",
-      platformCode: "EACCES",
+      failureMode: "install-write-failed",
+      errorCode: "EACCES",
     });
 
     expect(clearVersionExpectation).toHaveBeenCalledTimes(1);
@@ -565,7 +566,7 @@ describe("startHostControl", () => {
       await vi.waitFor(() => expect(adapter.downloadUpdate).toHaveBeenCalledOnce());
       adapter.emit(
         type === "failed"
-          ? { type, category: "download", code: "unknown", platformCode: "native" }
+          ? { type, category: "download", failureMode: "unknown", errorCode: "native" }
           : { type },
       );
       await outcome;

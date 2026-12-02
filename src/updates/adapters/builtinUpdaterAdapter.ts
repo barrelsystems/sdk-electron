@@ -32,8 +32,12 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
     return stateChangeListeners.notify(newState);
   }
 
-  function recordFailure(failureMode: UpdateFailureMode, phase: Phase, platformCode: string): void {
-    const built = classifyAndRecordFailure("electron-builtin", failureMode, phase, platformCode);
+  function recordFailure(
+    failureMode: UpdateFailureMode,
+    phase: Phase,
+    errorCode: string | null,
+  ): void {
+    const built = classifyAndRecordFailure("electron-builtin", failureMode, phase, errorCode);
     lastError = built.failure;
     void updateErrorListeners.notify(built.failure);
     void setState(built.state);
@@ -78,15 +82,16 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
       awaitingRelaunch = false;
       targetVersion = undefined;
       const { failureMode, phase } = mapBuiltinUpdaterError(error, operation);
-      const platformCode =
+      const errorCode =
         process.platform === "darwin" && error.domain !== undefined && error.code !== undefined
           ? `${error.domain}:${error.code}`
-          : error.message;
-      recordFailure(failureMode, phase, platformCode);
+          : null;
+      recordFailure(failureMode, phase, errorCode);
     });
   });
 
   return {
+    id: "electron-builtin",
     checkForUpdates() {
       if (!canStartCheck(state)) return;
 
@@ -100,7 +105,7 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
         const builtinError: BuiltinUpdaterError =
           error instanceof Error ? error : new Error(String(error));
         const { failureMode, phase } = mapBuiltinUpdaterError(builtinError, "configuring");
-        recordFailure(failureMode, phase, builtinError.message);
+        recordFailure(failureMode, phase, null);
       }
     },
     // No lever exists here: `update-available` already means Squirrel.Mac

@@ -246,8 +246,8 @@ describe("createBuiltinUpdaterAdapter", () => {
       expect(adapter.getUpdateState()).toEqual({
         type: "failed",
         category: "updater",
-        code: "unknown",
-        platformCode: "Update URL is not set",
+        failureMode: "unknown",
+        errorCode: null,
       });
     });
   });
@@ -293,7 +293,7 @@ describe("createBuiltinUpdaterAdapter", () => {
         const updater = createFakeUpdater();
         const adapter = createBuiltinUpdaterAdapter(updater);
         expect(adapter.getLastUpdateError()).toBeUndefined();
-        const platformCode = `${domain}:${code}`;
+        const errorCode = `${domain}:${code}`;
 
         updater.emit(
           "error",
@@ -306,13 +306,13 @@ describe("createBuiltinUpdaterAdapter", () => {
           failureMode: mode,
           title: resolveFailureTitle(mode),
           platform: "electron-builtin",
-          platformCode,
+          errorCode,
         });
         expect(adapter.getUpdateState()).toEqual({
           type: "failed",
           category: categoryForPhase(phase),
-          code: mode,
-          platformCode,
+          failureMode: mode,
+          errorCode,
         });
 
         updater.emit("update-not-available");
@@ -332,8 +332,8 @@ describe("createBuiltinUpdaterAdapter", () => {
       expect(adapter.getUpdateState()).toEqual({
         type: "failed",
         category: "updater",
-        code: "config-invalid",
-        platformCode: "Update URL is not set",
+        failureMode: "config-invalid",
+        errorCode: null,
       });
     });
 

@@ -24,6 +24,7 @@ export interface CadenceParams {
   connection: BackendConnection;
   checkInIntervalMs: number;
   sdkVersion: string;
+  adapter: string;
   channel: string;
   attributes: Record<string, string>;
   retryInstallationPersistence: () => void;
@@ -132,6 +133,7 @@ export function startCadence(params: CadenceParams): Cadence {
         sdkVersion: params.sdkVersion,
         channel: params.channel,
         observedVersion: env.observedVersion,
+        adapter: params.adapter,
         platform: env.platform,
         arch: env.arch,
         osVersion: env.osVersion,

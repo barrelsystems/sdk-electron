@@ -26,10 +26,10 @@ type BufferCommand = Extract<
 export function recordObservation(fact: FactObservation): void {
   if (fact.kind === "lifecycleState") {
     if (fact.state.type === "failed") {
-      if (fact.state.code !== "unknown")
+      if (fact.state.failureMode !== "unknown")
         throw new Error("fact fixture requires the unknown failure code");
 
-      recordLifecycleStateFact({ ...fact.state, code: "unknown" });
+      recordLifecycleStateFact({ ...fact.state, failureMode: "unknown" });
     } else recordLifecycleStateFact(fact.state);
   } else
     recordUpdateErrorFact({
@@ -37,7 +37,7 @@ export function recordObservation(fact: FactObservation): void {
       failureMode: "unknown",
       title: "Derived display text",
       platform: "electron-updater",
-      platformCode: fact.platformCode,
+      errorCode: fact.errorCode,
     });
 }
 

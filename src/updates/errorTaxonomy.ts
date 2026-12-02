@@ -49,20 +49,20 @@ function buildFailureState(
   platform: UpdateFailure["platform"],
   failureMode: UpdateFailureMode,
   phase: Phase,
-  platformCode: string,
+  errorCode: string | null,
 ): { failure: UpdateFailure; state: Extract<UpdateState, { type: "failed" }> } {
   const failure: UpdateFailure = {
     phase,
     failureMode,
     title: resolveFailureTitle(failureMode),
     platform,
-    platformCode,
+    errorCode,
   };
   const state: Extract<UpdateState, { type: "failed" }> = {
     type: "failed",
     category: categoryForPhase(phase),
-    code: failureMode,
-    platformCode,
+    failureMode,
+    errorCode,
   };
   return { failure, state };
 }
@@ -74,10 +74,10 @@ export function classifyAndRecordFailure(
   platform: UpdateFailure["platform"],
   failureMode: UpdateFailureMode,
   phase: Phase,
-  platformCode: string,
+  errorCode: string | null,
   context?: TargetContext,
 ): { failure: UpdateFailure; state: Extract<UpdateState, { type: "failed" }> } {
-  const built = buildFailureState(platform, failureMode, phase, platformCode);
+  const built = buildFailureState(platform, failureMode, phase, errorCode);
   recordUpdateErrorFact(built.failure, context);
   return built;
 }

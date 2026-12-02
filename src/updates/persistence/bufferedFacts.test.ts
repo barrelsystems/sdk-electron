@@ -9,7 +9,7 @@ const FAILURE: UpdateFailure = {
   failureMode: "download-transport-failed",
   title: "The update download failed at the network layer.",
   platform: "electron-updater",
-  platformCode: "ENOTFOUND",
+  errorCode: "ENOTFOUND",
 };
 
 describe("bufferedFacts", () => {
@@ -36,8 +36,8 @@ describe("bufferedFacts", () => {
     facts.recordLifecycleStateFact({
       type: "failed",
       category: "download",
-      code: "unknown",
-      platformCode: "x",
+      failureMode: "unknown",
+      errorCode: "x",
     });
     facts.recordTargetVersionFact("2.0.1");
     facts.recordUpdateErrorFact(FAILURE);
@@ -148,7 +148,7 @@ describe("bufferedFacts", () => {
     expect(facts).toHaveLength(2);
   });
 
-  it("merges a repeated updateError by failureMode + platformCode, bumping occurrenceCount", async () => {
+  it("merges a repeated updateError by failureMode + errorCode, bumping occurrenceCount", async () => {
     const { configureBufferedFacts, getBufferedFacts, recordUpdateErrorFact } =
       await import("./bufferedFacts.js");
     await configureBufferedFacts(join(dir, "facts.json"));
@@ -179,12 +179,12 @@ describe("bufferedFacts", () => {
     await configureBufferedFacts(join(dir, "facts.json"));
 
     recordUpdateErrorFact(FAILURE);
-    recordUpdateErrorFact({ ...FAILURE, platformCode: "ECONNRESET" });
+    recordUpdateErrorFact({ ...FAILURE, errorCode: "ECONNRESET" });
 
     const buffered = getLastBufferedUpdateError();
     expect(buffered).toMatchObject({
       failureMode: "download-transport-failed",
-      platformCode: "ECONNRESET",
+      errorCode: "ECONNRESET",
     });
     expect(buffered && "title" in buffered).toBe(false);
   });
@@ -222,20 +222,20 @@ describe("bufferedFacts", () => {
     await configureBufferedFacts(join(dir, "facts.json"));
 
     for (let i = 0; i < 32; i++) {
-      recordUpdateErrorFact({ ...FAILURE, platformCode: `code-${i}` });
+      recordUpdateErrorFact({ ...FAILURE, errorCode: `code-${i}` });
     }
     expect(getBufferedFacts()).toHaveLength(32);
 
-    recordUpdateErrorFact({ ...FAILURE, platformCode: "code-32" });
+    recordUpdateErrorFact({ ...FAILURE, errorCode: "code-32" });
 
     const facts = getBufferedFacts();
     expect(facts).toHaveLength(32);
     // The oldest entry (code-0) was evicted; the newest (code-32) is present.
     expect(
-      facts.some((fact) => fact.kind === "updateError" && fact.failure.platformCode === "code-0"),
+      facts.some((fact) => fact.kind === "updateError" && fact.failure.errorCode === "code-0"),
     ).toBe(false);
     expect(
-      facts.some((fact) => fact.kind === "updateError" && fact.failure.platformCode === "code-32"),
+      facts.some((fact) => fact.kind === "updateError" && fact.failure.errorCode === "code-32"),
     ).toBe(true);
   });
 
@@ -250,7 +250,7 @@ describe("bufferedFacts", () => {
 
     // Fill the buffer entirely with terminal (highest-priority) facts.
     for (let i = 0; i < 32; i++) {
-      recordUpdateErrorFact({ ...FAILURE, platformCode: `code-${i}` });
+      recordUpdateErrorFact({ ...FAILURE, errorCode: `code-${i}` });
     }
 
     // An intermediate fact, lower priority than everything present, must be dropped.

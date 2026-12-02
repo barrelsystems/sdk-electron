@@ -19,7 +19,7 @@ export type WireBufferedFact =
       kind: "updateError";
       phase: Phase;
       failureMode: UpdateFailureMode;
-      platformCode: string;
+      errorCode: string | null;
     } & FactTimestamps &
       TargetContext)
   | ({ kind: "targetVersion"; targetVersion: string; channel: string } & FactTimestamps);
@@ -30,6 +30,7 @@ export interface CheckInRequest {
   eventId: string;
   checkedInAt: string;
   sdkVersion: string;
+  adapter: string;
   channel: string;
   observedVersion: string;
   platform: string;
