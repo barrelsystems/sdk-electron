@@ -149,3 +149,21 @@ describe("verifyAndParseUpdateEligibility", () => {
     expect(verifyAndParseUpdateEligibility(response, "")).toBeUndefined();
   });
 });
+
+describe("signature algorithm boundary", () => {
+  it("rejects an otherwise valid Ed448 signature in the Ed25519 protocol", () => {
+    const { publicKey, privateKey } = generateKeyPairSync("ed448");
+    const updateEligibility = JSON.stringify({ type: "held", issuedAt: "x", environment: "test" });
+
+    expect(
+      verifyAndParseUpdateEligibility(
+        {
+          protocolVersion: 1,
+          updateEligibility,
+          signature: signUpdateEligibility(updateEligibility, privateKey),
+        },
+        toPem(publicKey),
+      ),
+    ).toBeUndefined();
+  });
+});

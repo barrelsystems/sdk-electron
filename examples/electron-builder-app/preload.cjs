@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 /** @type {Window["updates"]} */
 const updates = {
   async subscribe(listener) {
-    /** @param {Electron.IpcRendererEvent} _event @param {import("@barrel-kit/sdk-electron").Updates.Status} status */
+    /** @param {Electron.IpcRendererEvent} _event @param {import("@barrel-kit/electron").Updates.Status} status */
     function receive(_event, status) {
       listener(status);
     }

@@ -132,6 +132,52 @@ describe("keyRotation", () => {
     expect(getTrustedKey()).toBe(currentPublicKeyPem);
   });
 
+  it("rejects a signed rotation to a different key algorithm", async () => {
+    const current = generateKeyPairSync("ed25519");
+    const next = generateKeyPairSync("ed448");
+    const nextPublicKeyPem = toPem(next.publicKey);
+    const store = await import("./keyRotation.js");
+
+    await store.getOrCreateTrustedKey(join(dir, "key.json"), toPem(current.publicKey));
+    store.applyKeyRotationIfPresent(
+      baseResponse({
+        nextPublicKeyPem,
+        nextPublicKeySignature: signWith(nextPublicKeyPem, current.privateKey),
+      }),
+    );
+
+    expect(store.getTrustedKey()).toBe(toPem(current.publicKey));
+  });
+
+  it("rejects a rotation authenticated by a non-Ed25519 trust key", async () => {
+    const current = generateKeyPairSync("ed448");
+    const next = generateKeyPairSync("ed25519");
+    const nextPublicKeyPem = toPem(next.publicKey);
+    const store = await import("./keyRotation.js");
+
+    await store.getOrCreateTrustedKey(join(dir, "key.json"), toPem(current.publicKey));
+    store.applyKeyRotationIfPresent(
+      baseResponse({
+        nextPublicKeyPem,
+        nextPublicKeySignature: signWith(nextPublicKeyPem, current.privateKey),
+      }),
+    );
+
+    expect(store.getTrustedKey()).toBe(toPem(current.publicKey));
+  });
+
+  it("ignores a cached key with an unsupported algorithm", async () => {
+    const current = generateKeyPairSync("ed25519");
+    const cached = generateKeyPairSync("ed448");
+    const path = join(dir, "key.json");
+    writeFileSync(path, JSON.stringify({ publicKeyPem: toPem(cached.publicKey) }));
+    const store = await import("./keyRotation.js");
+
+    expect(await store.getOrCreateTrustedKey(path, toPem(current.publicKey))).toBe(
+      toPem(current.publicKey),
+    );
+  });
+
   it("persists an adopted rotation and reloads it as trusted across a simulated restart", async () => {
     const filePath = join(dir, "key.json");
     const { publicKey: currentPublic, privateKey: currentPrivate } = generateKeyPairSync("ed25519");

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import type { Updates } from '@barrel-kit/sdk-electron';
+import type { Updates } from '@barrel-kit/electron';
 
 contextBridge.exposeInMainWorld('updates', {
   async subscribe(listener: (status: Updates.Status) => void) {
