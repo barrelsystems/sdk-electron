@@ -70,8 +70,10 @@ export function mapBuiltinUpdaterError(
   if (process.platform === "darwin") {
     if (error.domain !== undefined && error.code !== undefined) {
       const match = MAC_DOMAIN_CODE_TO_FAILURE[error.domain]?.[error.code];
+
       if (match !== undefined) return match;
     }
+
     if (operation === "relaunching") return { failureMode: "install-relaunch-failed", phase };
     if (operation === "configuring") return { failureMode: "config-invalid", phase };
   }

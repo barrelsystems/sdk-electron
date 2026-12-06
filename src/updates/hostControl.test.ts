@@ -5,6 +5,7 @@ import type { UpdateEligibility } from "./models/eligibility.js";
 
 const appOn = vi.fn();
 const appQuit = vi.fn();
+
 const checkPreAction = vi.hoisted(() =>
   vi.fn<(params: unknown) => Promise<UpdateEligibility | undefined>>(),
 );
@@ -48,7 +49,9 @@ function createFakeAdapter({
 
 function captureBeforeQuitHandler(): (event: { preventDefault: () => void }) => void {
   const call = appOn.mock.calls.find(([event]) => event === "before-quit");
+
   if (call === undefined) throw new Error("before-quit was never registered");
+
   return call[1] as (event: { preventDefault: () => void }) => void;
 }
 
@@ -65,6 +68,7 @@ describe("startHostControl", () => {
 
   it("downloads automatically on 'available' when autoDownload is on and the UpdateEligibility isn't held", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter();
 
@@ -87,6 +91,7 @@ describe("startHostControl", () => {
 
   it("never downloads when autoDownload is off", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter();
 
@@ -110,6 +115,7 @@ describe("startHostControl", () => {
 
   it("does not download when a fresh pre-action-check reports a Hold", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("held");
     const adapter = createFakeAdapter();
 
@@ -133,6 +139,7 @@ describe("startHostControl", () => {
 
   it("on natural quit, installs a downloaded update once pre-apply check clears it", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter();
 
@@ -151,6 +158,7 @@ describe("startHostControl", () => {
 
     adapter.emit({ type: "downloaded" });
     const preventDefault = vi.fn();
+
     captureBeforeQuitHandler()({ preventDefault });
 
     expect(preventDefault).toHaveBeenCalledTimes(1);
@@ -160,6 +168,7 @@ describe("startHostControl", () => {
 
   it("records the version-expectation marker right before quitAndInstall(), on natural quit", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "idle" }, targetVersion: "2.0.0" });
     const recordVersionExpectation = vi.fn();
@@ -186,9 +195,11 @@ describe("startHostControl", () => {
 
   it("awaits the version-expectation write before calling quitAndInstall() -- never fire-and-forget", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "idle" }, targetVersion: "2.0.0" });
     let resolveWrite: () => void = () => {};
+
     const recordVersionExpectation = vi.fn(
       () => new Promise<void>((resolve) => (resolveWrite = resolve)),
     );
@@ -218,6 +229,7 @@ describe("startHostControl", () => {
 
   it("clears the version expectation when this session's own code already classified the apply failure", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "idle" }, targetVersion: "2.0.0" });
     const clearVersionExpectation = vi.fn();
@@ -253,6 +265,7 @@ describe("startHostControl", () => {
 
   it("never records a version expectation when the adapter has no target version", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "idle" } });
     const recordVersionExpectation = vi.fn();
@@ -279,6 +292,7 @@ describe("startHostControl", () => {
 
   it("on natural quit, a Hold since the last check-in lets the app quit without installing", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("held");
     const adapter = createFakeAdapter();
 
@@ -325,6 +339,7 @@ describe("startHostControl", () => {
 
   it("applyUpdate() installs immediately once something is downloaded, ahead of natural quit", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "downloaded" } });
 
@@ -347,11 +362,14 @@ describe("startHostControl", () => {
 
   it("records the version-expectation marker right before quitAndInstall(), on a host-triggered applyUpdate()", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
+
     const adapter = createFakeAdapter({
       initialState: { type: "downloaded" },
       targetVersion: "2.0.0",
     });
+
     const recordVersionExpectation = vi.fn();
 
     const control = startHostControl({
@@ -374,6 +392,7 @@ describe("startHostControl", () => {
 
   it("applyUpdate(), triggered after a natural 'downloaded' transition, installs only once -- quitAndInstall()'s own quit sequence must not re-trigger the before-quit interceptor", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter();
 
@@ -400,6 +419,7 @@ describe("startHostControl", () => {
     // quitAndInstall() triggers Electron's own quit sequence, which would
     // fire this same before-quit handler again in a real app.
     const preventDefault = vi.fn();
+
     captureBeforeQuitHandler()({ preventDefault });
     await new Promise((resolve) => setTimeout(resolve, 10));
 
@@ -430,6 +450,7 @@ describe("startHostControl", () => {
 
   it("downloadUpdate() triggers a download once an update is available, even with autoDownload off", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "available" } });
 
@@ -452,6 +473,7 @@ describe("startHostControl", () => {
 
   it("downloadUpdate() does not download when a fresh pre-action-check reports a Hold", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("held");
     const adapter = createFakeAdapter({ initialState: { type: "available" } });
 
@@ -474,6 +496,7 @@ describe("startHostControl", () => {
 
   it("downloadUpdate() waits for verified completion and rejects concurrent actions", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "available" } });
 
@@ -491,9 +514,11 @@ describe("startHostControl", () => {
     });
 
     let completed = false;
+
     const download = control.downloadUpdate().then(() => {
       completed = true;
     });
+
     await vi.waitFor(() => expect(adapter.downloadUpdate).toHaveBeenCalledTimes(1));
     expect(completed).toBe(false);
     await expect(control.downloadUpdate()).rejects.toMatchObject({ code: "alreadyInProgress" });
@@ -504,6 +529,7 @@ describe("startHostControl", () => {
 
   it("applyUpdate() rejects with ActionError when a fresh pre-action-check reports a Hold", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("held");
     const adapter = createFakeAdapter({ initialState: { type: "downloaded" } });
 
@@ -526,6 +552,7 @@ describe("startHostControl", () => {
 
   it("applyUpdate() resolves once quitAndInstall()'s applying check-in has landed", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "downloaded" } });
 
@@ -545,12 +572,15 @@ describe("startHostControl", () => {
     await expect(control.applyUpdate()).resolves.toBeUndefined();
     expect(adapter.quitAndInstall).toHaveBeenCalledTimes(1);
   });
+
   it.each(["update-cancelled", "failed"] as const)(
     "classifies a terminal %s download and releases its action",
     async (type) => {
       const { startHostControl } = await import("./hostControl.js");
+
       stubUpdateEligibility("unrestricted");
       const adapter = createFakeAdapter({ initialState: { type: "available" } });
+
       const control = startHostControl({
         connection: { baseUrl: "https://example.com", projectToken: "cred", installationId: "id" },
         autoDownload: false,
@@ -559,16 +589,21 @@ describe("startHostControl", () => {
         recordVersionExpectation: async () => {},
         clearVersionExpectation: async () => {},
       });
+
       const operation = control.downloadUpdate();
+
       const outcome = expect(operation).rejects.toMatchObject({
         code: type === "failed" ? "failed" : "cancelled",
       });
+
       await vi.waitFor(() => expect(adapter.downloadUpdate).toHaveBeenCalledOnce());
+
       adapter.emit(
         type === "failed"
           ? { type, category: "download", failureMode: "unknown", errorCode: "native" }
           : { type },
       );
+
       await outcome;
       await expect(control.downloadUpdate()).rejects.toMatchObject({ code: "noUpdateAvailable" });
     },
@@ -576,9 +611,11 @@ describe("startHostControl", () => {
 
   it("publishes a verified pre-action Hold without starting a native download", async () => {
     const { startHostControl } = await import("./hostControl.js");
+
     stubUpdateEligibility("held");
     const adapter = createFakeAdapter({ initialState: { type: "available" } });
     const onEligibility = vi.fn();
+
     const control = startHostControl({
       connection: { baseUrl: "https://example.com", projectToken: "cred", installationId: "id" },
       autoDownload: false,

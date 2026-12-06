@@ -37,12 +37,11 @@ subscription.remove();
 
 ## Configuration
 
-| Setting        | Default         | Purpose                                                                                               |
-| -------------- | --------------- | ----------------------------------------------------------------------------------------------------- |
-| `projectToken` | Required        | Non-secret identifier for the Barrel project this install reports to. Safe to embed in a shipped app. |
-| `baseUrl`      | Barrel endpoint | Reporting endpoint override for development.                                                          |
-| `debug`        | `false`         | Diagnostic logging.                                                                                   |
-| `updates`      | Defaults below  | Update-specific configuration.                                                                        |
+| Setting        | Default        | Purpose                                                                                               |
+| -------------- | -------------- | ----------------------------------------------------------------------------------------------------- |
+| `projectToken` | Required       | Non-secret identifier for the Barrel project this install reports to. Safe to embed in a shipped app. |
+| `debug`        | `false`        | Diagnostic logging.                                                                                   |
+| `updates`      | Defaults below | Update-specific configuration.                                                                        |
 
 Fields inside `updates`:
 
@@ -54,6 +53,14 @@ Fields inside `updates`:
 | `autoDownload`      | `true`                | Download available updates automatically.                       |
 | `updateFeedURL`     | Updater configuration | Override the release feed.                                      |
 | `holdCacheMaxAge`   | 24 hours              | Cached Hold lifetime in milliseconds; maximum seven days.       |
+
+### Advanced reporting endpoint
+
+Normally omit `baseUrl` to report to Barrel Cloud at `https://ingest.barrel.codes`.
+The optional override supports controlled testing and support-directed endpoint changes.
+It preserves the SDK's existing signature-verification requirements.
+Configure `updates.updateFeedURL` for the application's update feed.
+An endpoint override does not provide a self-hosted Barrel service.
 
 ## Update controls
 

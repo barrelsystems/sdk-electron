@@ -18,7 +18,9 @@ const CHECK_IN_TIMEOUT_MS = 10_000;
  * on-disk shape carries them. */
 function toWireBufferedFact(fact: BufferedFact): WireBufferedFact {
   if (fact.kind !== "updateError") return fact;
+
   const { failure, kind, ...timestamps } = fact;
+
   return {
     kind,
     phase: failure.phase,
@@ -76,5 +78,6 @@ export async function sendCheckIn(params: CheckInParams): Promise<CheckInRespons
   });
 
   if (parsed) params.log?.("check-in: succeeded");
+
   return parsed;
 }

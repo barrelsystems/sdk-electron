@@ -1,5 +1,7 @@
 # Electron examples
 
+The example build tools require Node.js 22.12 or later.
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm install:examples
@@ -7,8 +9,8 @@ pnpm typecheck
 pnpm check:examples
 ```
 
-Set `BARREL_PROJECT_TOKEN` and, for local development, `BARREL_BASE_URL` and
-`BARREL_UPDATE_FEED_URL`. Run `pnpm start` inside either example directory.
+Set `BARREL_PROJECT_TOKEN`. Reporting uses Barrel Cloud automatically.
+Set `BARREL_UPDATE_FEED_URL` when overriding the application's existing update feed. Run `pnpm start` inside either example directory.
 
 ## Native utility and visible framework transport
 

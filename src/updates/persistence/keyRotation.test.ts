@@ -6,6 +6,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CheckInResponse } from "../protocol/wireTypes.js";
 
+const pendingWrites = vi.hoisted(() => [] as Array<() => Promise<void>>);
+
+vi.mock("./persistenceWriter.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./persistenceWriter.js")>();
+
+  return {
+    ...original,
+    createPersistenceWriter(...args: Parameters<typeof original.createPersistenceWriter>) {
+      const writer = original.createPersistenceWriter(...args);
+
+      pendingWrites.push(() => writer.waitForPendingWrites());
+
+      return writer;
+    },
+  };
+});
+
 function toPem(key: KeyObject): string {
   return key.export({ type: "spki", format: "pem" }).toString();
 }
@@ -26,13 +43,16 @@ describe("keyRotation", () => {
     dir = mkdtempSync(join(tmpdir(), "barrel-sdk-key-rotation-"));
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    // Rotation persists in the background; release its real writes before removing their directory.
+    await Promise.all(pendingWrites.splice(0).map((wait) => wait()));
     rmSync(dir, { recursive: true, force: true });
   });
 
   it("getOrCreateTrustedKey falls back to the build-time default when nothing is cached", async () => {
     const { getOrCreateTrustedKey } = await import("./keyRotation.js");
     const trusted = await getOrCreateTrustedKey(join(dir, "key.json"), "built-in-key-pem");
+
     expect(trusted).toBe("built-in-key-pem");
   });
 
@@ -43,6 +63,7 @@ describe("keyRotation", () => {
 
     const { getOrCreateTrustedKey, applyKeyRotationIfPresent, getTrustedKey } =
       await import("./keyRotation.js");
+
     await getOrCreateTrustedKey(join(dir, "key.json"), toPem(currentPublic));
 
     applyKeyRotationIfPresent(
@@ -64,6 +85,7 @@ describe("keyRotation", () => {
 
     const { getOrCreateTrustedKey, applyKeyRotationIfPresent, getTrustedKey } =
       await import("./keyRotation.js");
+
     await getOrCreateTrustedKey(join(dir, "key.json"), currentPublicKeyPem);
 
     applyKeyRotationIfPresent(
@@ -82,6 +104,7 @@ describe("keyRotation", () => {
 
     const { getOrCreateTrustedKey, applyKeyRotationIfPresent, getTrustedKey } =
       await import("./keyRotation.js");
+
     await getOrCreateTrustedKey(join(dir, "key.json"), currentPublicKeyPem);
 
     applyKeyRotationIfPresent(baseResponse());
@@ -96,6 +119,7 @@ describe("keyRotation", () => {
 
     const { getOrCreateTrustedKey, applyKeyRotationIfPresent, getTrustedKey } =
       await import("./keyRotation.js");
+
     await getOrCreateTrustedKey(join(dir, "key.json"), currentPublicKeyPem);
 
     applyKeyRotationIfPresent(
@@ -115,7 +139,9 @@ describe("keyRotation", () => {
     const nextPublicKeyPem = toPem(nextPublic);
 
     const first = await import("./keyRotation.js");
+
     await first.getOrCreateTrustedKey(filePath, toPem(currentPublic));
+
     first.applyKeyRotationIfPresent(
       baseResponse({
         nextPublicKeyPem,
@@ -130,11 +156,13 @@ describe("keyRotation", () => {
     vi.resetModules(); // simulate a fresh process: no in-memory cache
     const second = await import("./keyRotation.js");
     const resolved = await second.getOrCreateTrustedKey(filePath, "a-different-build-time-default");
+
     expect(resolved).toBe(nextPublicKeyPem);
   });
 
   it("fails open: keeps the adopted key in-memory when persistence is impossible", async () => {
     const blockerFile = join(dir, "blocker");
+
     writeFileSync(blockerFile, "not a directory");
     const impossiblePath = join(blockerFile, "key.json");
 
@@ -144,7 +172,9 @@ describe("keyRotation", () => {
 
     const { getOrCreateTrustedKey, applyKeyRotationIfPresent, getTrustedKey } =
       await import("./keyRotation.js");
+
     await getOrCreateTrustedKey(impossiblePath, toPem(currentPublic));
+
     applyKeyRotationIfPresent(
       baseResponse({
         nextPublicKeyPem,

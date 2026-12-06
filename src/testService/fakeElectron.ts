@@ -23,13 +23,16 @@ export const autoUpdater = createFakeEmitter({
   checkForUpdates() {
     activity.checks++;
     autoUpdater.emit("checking-for-update");
+
     if (available) autoUpdater.emit("update-available", { version: "2.0.0" });
     else autoUpdater.emit("update-not-available");
+
     return Promise.resolve();
   },
   downloadUpdate() {
     activity.downloads++;
     autoUpdater.emit("update-downloaded");
+
     return Promise.resolve();
   },
   quitAndInstall() {

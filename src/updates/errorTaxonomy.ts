@@ -41,6 +41,7 @@ export function resolveFailureTitle(failureMode: UpdateFailureMode): string {
 export function categoryForPhase(phase: Phase): "check" | "download" | "updater" {
   if (phase === "check") return "check";
   if (phase === "verify" || phase === "download" || phase === "extract") return "download";
+
   return "updater";
 }
 
@@ -58,12 +59,14 @@ function buildFailureState(
     platform,
     errorCode,
   };
+
   const state: Extract<UpdateState, { type: "failed" }> = {
     type: "failed",
     category: categoryForPhase(phase),
     failureMode,
     errorCode,
   };
+
   return { failure, state };
 }
 
@@ -78,6 +81,8 @@ export function classifyAndRecordFailure(
   context?: TargetContext,
 ): { failure: UpdateFailure; state: Extract<UpdateState, { type: "failed" }> } {
   const built = buildFailureState(platform, failureMode, phase, errorCode);
+
   recordUpdateErrorFact(built.failure, context);
+
   return built;
 }

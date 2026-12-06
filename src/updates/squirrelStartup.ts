@@ -34,6 +34,8 @@ export function quitIfSquirrelStartupEvent(
         "init() must run before any BrowserWindow is created.",
     );
   }
+
   app.quit();
+
   return true;
 }

@@ -28,6 +28,7 @@ export function triggerLifecycle(event: "foreground" | "resume"): void {
 
 function installationPath(): string {
   const directory = process.env["BARREL_TEST_DATA_DIR"];
+
   if (!directory) throw new Error("isolated storage unavailable");
 
   return join(directory, "barrel-installation.json");
@@ -35,15 +36,18 @@ function installationPath(): string {
 
 export async function restoreInstallationPersistence(): Promise<null> {
   await rm(installationPath(), { recursive: true, force: true });
+
   return null;
 }
 
 export async function getPersistedInstallationId(): Promise<string | null> {
   await waitForInstallationIdPersistence();
+
   try {
     const persisted = JSON.parse(await readFile(installationPath(), "utf8")) as {
       installationId: string;
     };
+
     return persisted.installationId;
   } catch {
     return null;

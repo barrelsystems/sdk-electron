@@ -13,11 +13,13 @@ export let hostControl: HostControl | undefined;
 
 function startCadence(params: CadenceParams): Cadence {
   cadence = start(params);
+
   return cadence;
 }
 
 function startHostControl(params: HostControlParams): HostControl {
   hostControl = control(params);
+
   return hostControl;
 }
 

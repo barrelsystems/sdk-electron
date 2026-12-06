@@ -10,6 +10,7 @@ export interface PersistenceWriter {
 export async function writeSnapshot(path: string, data: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   const pendingPath = `${path}.pending`;
+
   await writeFile(pendingPath, data, "utf8");
   // Commit without yielding: an exit snapshot cannot be overwritten by an
   // older asynchronous write still targeting this separate staging file.
@@ -28,6 +29,7 @@ export function createPersistenceWriter(
   async function drain(): Promise<void> {
     while (pending !== undefined) {
       const job = pending;
+
       pending = undefined;
 
       try {
@@ -44,6 +46,7 @@ export function createPersistenceWriter(
   process.once("exit", () => {
     try {
       const path = getPath();
+
       if (path === undefined) return;
 
       mkdirSync(dirname(path), { recursive: true });
@@ -58,14 +61,17 @@ export function createPersistenceWriter(
     persist(): Promise<void> {
       try {
         const path = getPath();
+
         if (path === undefined) return Promise.resolve();
 
         const data = JSON.stringify(getSnapshot());
+
         if (data === undefined) return Promise.resolve();
 
         // Complete snapshots supersede queued snapshots without growing a backlog.
         pending = { path, data };
         draining ??= Promise.resolve().then(drain);
+
         return draining;
       } catch {
         return Promise.resolve();

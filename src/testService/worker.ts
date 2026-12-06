@@ -9,6 +9,7 @@ process.on("message", (message: { id: number; payload: AdapterCommand }) => {
 });
 
 const config = JSON.parse(process.env["BARREL_TEST_CONFIG"] ?? "null") as CreateAdapterRequest;
+
 void initialize(config).catch((error: unknown) => {
   console.error(error);
   process.exit(1);

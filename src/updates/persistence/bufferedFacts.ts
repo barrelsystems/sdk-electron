@@ -5,6 +5,7 @@ import { isReportableUpdateState } from "../models/state.js";
 import { createPersistenceWriter, type PersistenceWriter } from "./persistenceWriter.js";
 
 const MAX_BUFFERED_FACTS = 32;
+
 const TERMINAL_ADAPTER_STATES = new Set<UpdateState["type"]>([
   "downloaded",
   "applying",
@@ -48,6 +49,7 @@ export async function configureBufferedFacts(
   filePath = path;
   channel = options.channel ?? "stable";
   targetVersion = undefined;
+
   store ??= createPersistenceWriter(
     () => filePath,
     () => ({ facts: buffer }),
@@ -57,6 +59,7 @@ export async function configureBufferedFacts(
   try {
     const raw = await readFile(path, "utf8");
     const parsed = JSON.parse(raw) as { facts?: BufferedFact[] };
+
     buffer = parsed.facts ?? [];
   } catch {
     // No prior buffer on disk, or it's unreadable -- start empty, same as a fresh install.
@@ -84,6 +87,7 @@ export function recordTargetVersionFact(version: string | undefined): void {
   if (version === undefined) return;
 
   const now = new Date().toISOString();
+
   upsert({
     kind: "targetVersion",
     targetVersion: version,
@@ -105,6 +109,7 @@ export function recordLifecycleStateFact(state: UpdateState): void {
   if (!isReportableUpdateState(state)) return;
 
   const now = new Date().toISOString();
+
   upsert({
     kind: "lifecycleState",
     state,
@@ -113,6 +118,7 @@ export function recordLifecycleStateFact(state: UpdateState): void {
     lastObservedAt: now,
     occurrenceCount: 1,
   });
+
   if (state.type === "idle" || state.type === "failed" || state.type === "update-cancelled") {
     targetVersion = undefined;
   }
@@ -126,6 +132,7 @@ export function recordUpdateErrorFact(
 ): void {
   const { title: _title, ...persisted } = failure;
   const now = new Date().toISOString();
+
   upsert({
     kind: "updateError",
     failure: persisted,
@@ -156,6 +163,7 @@ interface FactClassification {
 
 function classify(fact: BufferedFact): FactClassification {
   const context = JSON.stringify([fact.channel, fact.targetVersion]);
+
   if (fact.kind === "targetVersion")
     return { discriminant: `targetVersion:${context}`, priority: 1 };
 
@@ -166,6 +174,7 @@ function classify(fact: BufferedFact): FactClassification {
     };
 
   const state = fact.state;
+
   if (state.type === "failed")
     return {
       discriminant: `${context}:lifecycleState:failed:${JSON.stringify([state.category, state.failureMode, state.errorCode])}`,
@@ -193,18 +202,22 @@ function upsert(candidate: BufferedFact): void {
       firstObservedAt: existing.firstObservedAt,
       occurrenceCount: existing.occurrenceCount + 1,
     };
+
     void store?.persist();
+
     return;
   }
 
   if (buffer.length >= MAX_BUFFERED_FACTS) {
     const evictionIndex = findEvictionCandidateIndex();
     const toEvict = evictionIndex === undefined ? undefined : buffer[evictionIndex];
+
     if (evictionIndex === undefined || toEvict === undefined) return;
 
     // A full buffer of terminal facts is never displaced by an incoming
     // intermediate one -- the incoming fact is dropped instead.
     if (classify(toEvict).priority > priority) return;
+
     buffer.splice(evictionIndex, 1);
   }
 
@@ -217,9 +230,11 @@ function findEvictionCandidateIndex(): number | undefined {
 
   for (let index = 0; index < buffer.length; index++) {
     const fact = buffer[index];
+
     if (fact === undefined) continue;
 
     const worst = worstIndex === undefined ? undefined : buffer[worstIndex];
+
     if (worstIndex === undefined || worst === undefined) {
       worstIndex = index;
       continue;
@@ -227,9 +242,11 @@ function findEvictionCandidateIndex(): number | undefined {
 
     const factPriority = classify(fact).priority;
     const worstPriority = classify(worst).priority;
+
     const isWorse =
       factPriority < worstPriority ||
       (factPriority === worstPriority && fact.lastObservedAt < worst.lastObservedAt);
+
     if (isWorse) worstIndex = index;
   }
 

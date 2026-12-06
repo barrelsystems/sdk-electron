@@ -77,6 +77,7 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
         { targetVersion: expectedVersion },
       );
     }
+
     void clearExpectedVersion();
   }
 
@@ -85,6 +86,7 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
   function init(config: InitConfig): void {
     if (initialized) {
       debugLog?.("init() called again — ignored, the SDK is already running");
+
       return;
     }
 
@@ -115,6 +117,7 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
     }
 
     initialized = true;
+
     debugLog = config.debug
       ? (message: string) => console.debug(`[barrel-kit] ${message}`)
       : undefined;
@@ -147,15 +150,18 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
           updaterAdapter = adapter;
           checkVersionExpectation(expectedVersion);
           if (config.updates?.updateFeedURL) adapter.setFeedURL(config.updates?.updateFeedURL);
+
           // Permanent forwarding into the one public listener set -- not
           // per-caller queuing; `subscribe()` itself never needs to know
           // whether the adapter exists yet.
           adapter.onStateChange((state) => {
             void statusListeners.notify({ ...getStatus(), state });
           });
+
           adapter.onUpdateError((failure) => {
             void statusListeners.notify({ ...getStatus(), lastError: failure });
           });
+
           const connection = { baseUrl, projectToken: config.projectToken, installationId };
 
           hostControl = environment.startHostControl({
@@ -168,6 +174,7 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
             clearVersionExpectation: clearExpectedVersion,
             log: debugLog,
           });
+
           environment.startCadence({
             connection,
             retryInstallationPersistence: retryInstallationIdPersistence,
@@ -186,18 +193,22 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
             holdCacheMaxAge: config.updates?.holdCacheMaxAge ?? DEFAULT_HOLD_CACHE_MAX_AGE_MS,
             onEligibilityResponse: (response) => {
               if (!response) return; // fail open — keep the last-known UpdateEligibility
+
               const parsed = verifyAndParseUpdateEligibility(
                 response,
                 getTrustedKey() ?? PUBLIC_ED25519_KEY_PEM,
               );
+
               if (parsed) {
                 publishEligibility(parsed);
               }
+
               debugLog?.(
                 parsed
                   ? "updateEligibility: verified and updated"
                   : "updateEligibility: verification failed",
               );
+
               applyKeyRotationIfPresent(response); // takes effect from the next check-in on
             },
           });
@@ -218,9 +229,11 @@ export function createRuntime(environment: RuntimeEnvironment = nativeEnvironmen
    * only if neither source has one. */
   function getLastUpdateError(): UpdateFailure | undefined {
     const adapterError = updaterAdapter?.getLastUpdateError();
+
     if (adapterError) return adapterError;
 
     const buffered = getLastBufferedUpdateError();
+
     if (!buffered) return undefined;
 
     return { ...buffered, title: resolveFailureTitle(buffered.failureMode) };

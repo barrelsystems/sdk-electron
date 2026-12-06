@@ -20,12 +20,14 @@ describe("postProtocolRequest", () => {
       json: () =>
         Promise.resolve({ protocolVersion: 1, updateEligibility: "{}", signature: "sig" }),
     });
+
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await postProtocolRequest(baseParams);
 
     expect(result).toEqual({ protocolVersion: 1, updateEligibility: "{}", signature: "sig" });
     const call = fetchMock.mock.calls[0] as [string, RequestInit];
+
     expect(call[0]).toBe(baseParams.url);
     expect(call[1].method).toBe("POST");
     expect(call[1].headers).toMatchObject({ authorization: "Bearer cred" });
@@ -46,6 +48,7 @@ describe("postProtocolRequest", () => {
           Promise.resolve({ protocolVersion: 2, updateEligibility: "{}", signature: "sig" }),
       }),
     );
+
     expect(await postProtocolRequest(baseParams)).toBeUndefined();
   });
 
@@ -65,6 +68,7 @@ describe("postProtocolRequest", () => {
     );
 
     const result = await postProtocolRequest({ ...baseParams, timeoutMs: 5 });
+
     expect(result).toBeUndefined();
   });
 });

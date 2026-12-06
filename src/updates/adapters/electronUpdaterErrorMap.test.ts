@@ -71,6 +71,7 @@ describe("mapElectronUpdaterError", () => {
     "maps %s to %s -> failureMode %s, phase %s",
     (code, phase, failureMode, expectedPhase) => {
       const result = mapElectronUpdaterError(Object.assign(new Error("x"), { code }), phase);
+
       expect(result).toEqual({ failureMode, phase: expectedPhase });
     },
   );
@@ -79,16 +80,19 @@ describe("mapElectronUpdaterError", () => {
     "routes %s through the real adapter to its public failure",
     (code, _phase, mode, phase) => {
       const updater = new EventEmitter() as ElectronUpdaterLike & EventEmitter;
+
       updater.checkForUpdates = vi.fn().mockResolvedValue(null);
       updater.downloadUpdate = vi.fn().mockResolvedValue(null);
       updater.quitAndInstall = vi.fn();
       updater.setFeedURL = vi.fn();
       const adapter = createElectronUpdaterAdapter(updater);
+
       expect(adapter.getLastUpdateError()).toBeUndefined();
 
       updater.emit("error", Object.assign(new Error("native failure"), { code }));
 
       const failure = adapter.getLastUpdateError();
+
       expect(failure).toEqual({
         phase,
         failureMode: mode,
@@ -96,6 +100,7 @@ describe("mapElectronUpdaterError", () => {
         platform: "electron-updater",
         errorCode: code,
       });
+
       expect(adapter.getUpdateState()).toEqual({
         type: "failed",
         category: categoryForPhase(phase),
@@ -144,7 +149,9 @@ describe("mapElectronUpdaterError", () => {
     const error = new Error(
       "pkexec exited with code 126 (the authentication dialog was dismissed)",
     );
+
     error.name = "ElevationDeniedError";
+
     expect(mapElectronUpdaterError(error, "idle")).toEqual({
       failureMode: "install-auth-required-or-failed",
       phase: "install",

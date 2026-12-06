@@ -53,7 +53,9 @@ function normalizeReleaseNotes(
 ): string | undefined {
   if (typeof releaseNotes === "string") return releaseNotes;
   if (!Array.isArray(releaseNotes)) return undefined;
+
   const notes = releaseNotes.map((entry) => entry.note).filter((note) => note !== null);
+
   return notes.length > 0 ? notes.join("\n\n") : undefined;
 }
 
@@ -71,11 +73,15 @@ function withReleaseNotes<T extends object>(
 function compareOsVersions(a: string, b: string): number | null {
   const aParts = a.split(".").map(Number);
   const bParts = b.split(".").map(Number);
+
   if (aParts.some(Number.isNaN) || bParts.some(Number.isNaN)) return null;
+
   for (let i = 0; i < Math.max(aParts.length, bParts.length); i++) {
     const diff = (aParts[i] ?? 0) - (bParts[i] ?? 0);
+
     if (diff !== 0) return diff;
   }
+
   return 0;
 }
 
@@ -97,6 +103,7 @@ export function createElectronUpdaterAdapter(updater: ElectronUpdaterLike): Upda
   function setState(newState: UpdateState): Promise<void> {
     state = newState;
     recordLifecycleStateFact(newState);
+
     return stateChangeListeners.notify(newState);
   }
 
@@ -115,26 +122,34 @@ export function createElectronUpdaterAdapter(updater: ElectronUpdaterLike): Upda
   updater.isUpdateSupported = (updateInfo) => {
     try {
       const minimumSystemVersion = updateInfo.minimumSystemVersion;
+
       if (minimumSystemVersion === undefined) return true;
+
       const comparison = compareOsVersions(release(), minimumSystemVersion);
+
       // electron-updater's own default fails open on an unparseable version too.
       if (comparison === null || comparison >= 0) return true;
+
       targetVersion = updateInfo.version;
       recordTargetVersionFact(targetVersion);
+
       const built = classifyAndRecordFailure(
         "electron-updater",
         "platform-unsupported",
         "config",
         "isUpdateSupported:minimumSystemVersion",
       );
+
       recordFailure(built.failure);
       void setState(built.state);
+
       return false;
     } catch {
       // Every sibling integration point here uses guardAdapterCallback,
       // which can't apply to a value-returning callback -- this is the
       // fail-open equivalent for this one.
       recordInternalDefect("electron-updater:isUpdateSupported");
+
       return true;
     }
   };
@@ -198,6 +213,7 @@ export function createElectronUpdaterAdapter(updater: ElectronUpdaterLike): Upda
     const { failureMode, phase } = mapElectronUpdaterError(native, currentPhase);
     const errorCode = native.code ?? (native.name === "ElevationDeniedError" ? native.name : null);
     const built = classifyAndRecordFailure("electron-updater", failureMode, phase, errorCode);
+
     recordFailure(built.failure);
     void setState(built.state);
     currentPhase = "idle";

@@ -35,6 +35,7 @@ describe("internalDefects", () => {
     guardAdapterCallback("test:cause", () => {
       throw new Error("boom");
     });
+
     guardAdapterCallback("test:cause", () => {
       throw new Error("boom again");
     });

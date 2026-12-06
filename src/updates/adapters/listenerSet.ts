@@ -10,6 +10,7 @@ export function createListenerSet<T>(): {
   return {
     add(listener) {
       listeners.add(listener);
+
       return () => {
         listeners.delete(listener);
       };

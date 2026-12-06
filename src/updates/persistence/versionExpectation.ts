@@ -16,6 +16,7 @@ export async function configureVersionExpectation(path: string): Promise<string 
   try {
     const raw = await readFile(path, "utf8");
     const parsed = JSON.parse(raw) as { expectedVersion?: string };
+
     expectedVersion = parsed.expectedVersion;
   } catch {
     // No prior marker on disk, or it's unreadable -- nothing was expected.

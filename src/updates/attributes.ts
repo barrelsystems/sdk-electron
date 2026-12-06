@@ -14,9 +14,11 @@ export function boundAttributes(attributes: Record<string, string>): Record<stri
 
 function truncateToByteLimit(value: string, maxBytes: number): string {
   const encoded = Buffer.from(value, "utf8");
+
   if (encoded.byteLength <= maxBytes) return value;
 
   const decoder = new TextDecoder("utf-8", { fatal: true });
+
   for (let end = maxBytes; end > 0; end--) {
     try {
       return decoder.decode(encoded.subarray(0, end));

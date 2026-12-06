@@ -22,6 +22,7 @@ describe("bufferedFacts", () => {
 
   afterEach(async () => {
     const facts = await import("./bufferedFacts.js");
+
     await facts.waitForBufferedFactsPersistence();
     rmSync(dir, { recursive: true, force: true });
   });
@@ -29,20 +30,25 @@ describe("bufferedFacts", () => {
   it("persists discovery and keeps errors for different targets distinct", async () => {
     const facts = await import("./bufferedFacts.js");
     const path = join(dir, "facts.json");
+
     await facts.configureBufferedFacts(path, { channel: "beta" });
     facts.recordTargetVersionFact("2.0.0");
     facts.recordTargetVersionFact("2.0.0");
     facts.recordUpdateErrorFact(FAILURE);
+
     facts.recordLifecycleStateFact({
       type: "failed",
       category: "download",
       failureMode: "unknown",
       errorCode: "x",
     });
+
     facts.recordTargetVersionFact("2.0.1");
     facts.recordUpdateErrorFact(FAILURE);
     const sent = facts.getBufferedFacts();
+
     expect(sent.filter((fact) => fact.kind === "targetVersion")).toHaveLength(2);
+
     expect(
       sent
         .filter((fact) => fact.kind === "updateError")
@@ -51,9 +57,11 @@ describe("bufferedFacts", () => {
       ["2.0.0", "beta"],
       ["2.0.1", "beta"],
     ]);
+
     await facts.waitForBufferedFactsPersistence();
     vi.resetModules();
     const restored = await import("./bufferedFacts.js");
+
     await restored.configureBufferedFacts(path);
     expect(restored.getBufferedFacts()).toEqual(sent);
     restored.clearBufferedFacts(restored.getBufferedFacts());
@@ -69,6 +77,7 @@ describe("bufferedFacts", () => {
       clearBufferedFacts,
       waitForBufferedFactsPersistence,
     } = await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
@@ -76,9 +85,11 @@ describe("bufferedFacts", () => {
     try {
       recordLifecycleStateFact({ type: "idle" });
       const sent = getBufferedFacts();
+
       recordLifecycleStateFact({ type: "downloaded" });
       recordLifecycleStateFact({ type: "idle" });
       const before = getBufferedFacts();
+
       expect(before[0]).toEqual(before[2]);
 
       clearBufferedFacts(sent);
@@ -94,6 +105,7 @@ describe("bufferedFacts", () => {
   it("never records `checking` -- it's SDK-activity, not installation state, and must never reach the backend", async () => {
     const { configureBufferedFacts, getBufferedFacts, recordLifecycleStateFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     recordLifecycleStateFact({ type: "checking" });
@@ -104,6 +116,7 @@ describe("bufferedFacts", () => {
   it("appends a new fact for a state never seen before", async () => {
     const { configureBufferedFacts, getBufferedFacts, recordLifecycleStateFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     recordLifecycleStateFact({ type: "idle" });
@@ -115,6 +128,7 @@ describe("bufferedFacts", () => {
   it("merges a repeated fact into its existing entry instead of appending a new one", async () => {
     const { configureBufferedFacts, getBufferedFacts, recordLifecycleStateFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     recordLifecycleStateFact({ type: "idle" });
@@ -122,6 +136,7 @@ describe("bufferedFacts", () => {
     recordLifecycleStateFact({ type: "idle" });
 
     const facts = getBufferedFacts();
+
     expect(facts).toHaveLength(1);
     expect(facts[0]).toMatchObject({ occurrenceCount: 3 });
   });
@@ -129,6 +144,7 @@ describe("bufferedFacts", () => {
   it("merges equivalent state fields regardless of object property order", async () => {
     const { configureBufferedFacts, getBufferedFacts, recordLifecycleStateFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
     recordLifecycleStateFact({ type: "downloading", progress: 10 });
     recordLifecycleStateFact({ progress: 10, type: "downloading" });
@@ -139,24 +155,28 @@ describe("bufferedFacts", () => {
   it("keeps two available facts distinct when their release notes differ, instead of collapsing them", async () => {
     const { configureBufferedFacts, getBufferedFacts, recordLifecycleStateFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     recordLifecycleStateFact({ type: "available", releaseNotes: "Fixed a crash on launch." });
     recordLifecycleStateFact({ type: "available", releaseNotes: "Added dark mode." });
 
     const facts = getBufferedFacts();
+
     expect(facts).toHaveLength(2);
   });
 
   it("merges a repeated updateError by failureMode + errorCode, bumping occurrenceCount", async () => {
     const { configureBufferedFacts, getBufferedFacts, recordUpdateErrorFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     recordUpdateErrorFact(FAILURE);
     recordUpdateErrorFact(FAILURE);
 
     const facts = getBufferedFacts();
+
     expect(facts).toHaveLength(1);
     expect(facts[0]).toMatchObject({ kind: "updateError", occurrenceCount: 2 });
   });
@@ -164,34 +184,41 @@ describe("bufferedFacts", () => {
   it("never persists title -- it's a derived function of failureMode, resolved only at read time", async () => {
     const { configureBufferedFacts, getBufferedFacts, recordUpdateErrorFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     recordUpdateErrorFact(FAILURE);
 
     const [fact] = getBufferedFacts();
+
     if (fact?.kind !== "updateError") throw new Error("expected an updateError fact");
+
     expect("title" in fact.failure).toBe(false);
   });
 
   it("getLastBufferedUpdateError returns the most recently observed updateError fact, title re-derived", async () => {
     const { configureBufferedFacts, getLastBufferedUpdateError, recordUpdateErrorFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     recordUpdateErrorFact(FAILURE);
     recordUpdateErrorFact({ ...FAILURE, errorCode: "ECONNRESET" });
 
     const buffered = getLastBufferedUpdateError();
+
     expect(buffered).toMatchObject({
       failureMode: "download-transport-failed",
       errorCode: "ECONNRESET",
     });
+
     expect(buffered && "title" in buffered).toBe(false);
   });
 
   it("getLastBufferedUpdateError returns undefined when nothing has been buffered", async () => {
     const { configureBufferedFacts, getLastBufferedUpdateError } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     expect(getLastBufferedUpdateError()).toBeUndefined();
@@ -204,6 +231,7 @@ describe("bufferedFacts", () => {
       recordLifecycleStateFact,
       recordUpdateErrorFact,
     } = await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     for (let i = 0; i < 20; i++) {
@@ -219,21 +247,26 @@ describe("bufferedFacts", () => {
   it("caps at 32 entries, evicting the lowest-priority, oldest entry to make room", async () => {
     const { configureBufferedFacts, getBufferedFacts, recordUpdateErrorFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     for (let i = 0; i < 32; i++) {
       recordUpdateErrorFact({ ...FAILURE, errorCode: `code-${i}` });
     }
+
     expect(getBufferedFacts()).toHaveLength(32);
 
     recordUpdateErrorFact({ ...FAILURE, errorCode: "code-32" });
 
     const facts = getBufferedFacts();
+
     expect(facts).toHaveLength(32);
+
     // The oldest entry (code-0) was evicted; the newest (code-32) is present.
     expect(
       facts.some((fact) => fact.kind === "updateError" && fact.failure.errorCode === "code-0"),
     ).toBe(false);
+
     expect(
       facts.some((fact) => fact.kind === "updateError" && fact.failure.errorCode === "code-32"),
     ).toBe(true);
@@ -246,6 +279,7 @@ describe("bufferedFacts", () => {
       recordLifecycleStateFact,
       recordUpdateErrorFact,
     } = await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     // Fill the buffer entirely with terminal (highest-priority) facts.
@@ -257,6 +291,7 @@ describe("bufferedFacts", () => {
     recordLifecycleStateFact({ type: "idle" });
 
     const facts = getBufferedFacts();
+
     expect(facts).toHaveLength(32);
     expect(facts.some((fact) => fact.kind === "lifecycleState")).toBe(false);
   });
@@ -264,6 +299,7 @@ describe("bufferedFacts", () => {
   it("gives `applying` terminal-tier eviction priority, so it can displace an intermediate fact", async () => {
     const { configureBufferedFacts, getBufferedFacts, recordLifecycleStateFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     // Fill the buffer entirely with distinct intermediate (lowest-priority) facts.
@@ -276,7 +312,9 @@ describe("bufferedFacts", () => {
     recordLifecycleStateFact({ type: "applying" });
 
     const facts = getBufferedFacts();
+
     expect(facts).toHaveLength(32);
+
     expect(
       facts.some((fact) => fact.kind === "lifecycleState" && fact.state.type === "applying"),
     ).toBe(true);
@@ -285,6 +323,7 @@ describe("bufferedFacts", () => {
   it("persists to disk non-blocking and reloads across a simulated restart", async () => {
     const filePath = join(dir, "facts.json");
     const first = await import("./bufferedFacts.js");
+
     await first.configureBufferedFacts(filePath);
     first.recordLifecycleStateFact({ type: "downloaded" });
 
@@ -292,17 +331,20 @@ describe("bufferedFacts", () => {
 
     vi.resetModules(); // simulate a fresh process: no in-memory cache
     const second = await import("./bufferedFacts.js");
+
     await second.configureBufferedFacts(filePath);
     expect(second.getBufferedFacts()).toHaveLength(1);
   });
 
   it("fails open: keeps the fact in-memory when persistence is impossible", async () => {
     const blockerFile = join(dir, "blocker");
+
     writeFileSync(blockerFile, "not a directory");
     const impossiblePath = join(blockerFile, "facts.json");
 
     const { configureBufferedFacts, getBufferedFacts, recordLifecycleStateFact } =
       await import("./bufferedFacts.js");
+
     await configureBufferedFacts(impossiblePath);
     recordLifecycleStateFact({ type: "idle" });
 
@@ -316,10 +358,12 @@ describe("bufferedFacts", () => {
       recordLifecycleStateFact,
       clearBufferedFacts,
     } = await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     recordLifecycleStateFact({ type: "idle" });
     const sent = getBufferedFacts();
+
     clearBufferedFacts(sent);
 
     expect(getBufferedFacts()).toHaveLength(0);
@@ -332,6 +376,7 @@ describe("bufferedFacts", () => {
       recordLifecycleStateFact,
       clearBufferedFacts,
     } = await import("./bufferedFacts.js");
+
     await configureBufferedFacts(join(dir, "facts.json"));
 
     recordLifecycleStateFact({ type: "idle" });
@@ -342,6 +387,7 @@ describe("bufferedFacts", () => {
     clearBufferedFacts(sent); // the ACK for the in-flight check-in arrives
 
     const remaining = getBufferedFacts();
+
     expect(remaining).toHaveLength(1);
     expect(remaining[0]).toMatchObject({ kind: "lifecycleState", state: { type: "available" } });
   });
