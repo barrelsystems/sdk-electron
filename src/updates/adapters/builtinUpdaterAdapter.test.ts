@@ -8,19 +8,24 @@ import { createBuiltinUpdaterAdapter } from "./builtinUpdaterAdapter.js";
 
 function createFakeUpdater(): AutoUpdater & EventEmitter {
   const emitter = new EventEmitter() as AutoUpdater & EventEmitter;
+
   emitter.checkForUpdates = vi.fn();
   emitter.quitAndInstall = vi.fn();
   emitter.setFeedURL = vi.fn();
+
   return emitter;
 }
 
 describe("createBuiltinUpdaterAdapter", () => {
   it("settles a synchronous installer failure without retaining its candidate", async () => {
     const updater = createFakeUpdater();
+
     updater.quitAndInstall = vi.fn(() => {
       throw new Error("installer failed");
     });
+
     const adapter = createBuiltinUpdaterAdapter(updater);
+
     updater.emit("update-downloaded", {}, "notes", "2.0.0", new Date(), "url");
 
     await adapter.quitAndInstall();
@@ -59,6 +64,7 @@ describe("createBuiltinUpdaterAdapter", () => {
     expect("releaseNotes" in adapter.getUpdateState()).toBe(false);
 
     updater.emit("update-downloaded", {}, "Fixed a crash on launch.", "name", new Date(), "url");
+
     expect(adapter.getUpdateState()).toEqual({
       type: "downloaded",
       releaseNotes: "Fixed a crash on launch.",
@@ -115,6 +121,7 @@ describe("createBuiltinUpdaterAdapter", () => {
 
   it("downloadUpdate() is a no-op -- update-available already means downloading started", () => {
     const adapter = createBuiltinUpdaterAdapter(createFakeUpdater());
+
     expect(() => adapter.downloadUpdate()).not.toThrow();
   });
 
@@ -130,6 +137,7 @@ describe("createBuiltinUpdaterAdapter", () => {
   it("quitAndInstall() reports `applying` before the underlying updater is called", async () => {
     const updater = createFakeUpdater();
     const adapter = createBuiltinUpdaterAdapter(updater);
+
     updater.quitAndInstall = vi.fn(() => {
       expect(adapter.getUpdateState()).toEqual({ type: "applying" });
     });
@@ -155,6 +163,7 @@ describe("createBuiltinUpdaterAdapter", () => {
     const updater = createFakeUpdater();
     const adapter = createBuiltinUpdaterAdapter(updater);
     const states: unknown[] = [];
+
     adapter.onStateChange((state) => {
       states.push(state);
     });
@@ -170,9 +179,11 @@ describe("createBuiltinUpdaterAdapter", () => {
     const adapter = createBuiltinUpdaterAdapter(updater);
     const first: unknown[] = [];
     const second: unknown[] = [];
+
     adapter.onStateChange((state) => {
       first.push(state);
     });
+
     adapter.onStateChange((state) => {
       second.push(state);
     });
@@ -187,6 +198,7 @@ describe("createBuiltinUpdaterAdapter", () => {
     const updater = createFakeUpdater();
     const adapter = createBuiltinUpdaterAdapter(updater);
     const failures: unknown[] = [];
+
     adapter.onUpdateError((failure) => {
       failures.push(failure);
     });
@@ -204,6 +216,7 @@ describe("createBuiltinUpdaterAdapter", () => {
     updater.emit("error", new Error("boom"));
 
     const failures: unknown[] = [];
+
     adapter.onUpdateError((failure) => {
       failures.push(failure);
     });
@@ -237,12 +250,15 @@ describe("createBuiltinUpdaterAdapter", () => {
 
     it("a thrown checkForUpdates() (e.g. no feed URL configured) surfaces as unknown, not config-invalid, not a crash", () => {
       const updater = createFakeUpdater();
+
       updater.checkForUpdates = vi.fn(() => {
         throw new Error("Update URL is not set");
       });
+
       const adapter = createBuiltinUpdaterAdapter(updater);
 
       expect(() => adapter.checkForUpdates()).not.toThrow();
+
       expect(adapter.getUpdateState()).toEqual({
         type: "failed",
         category: "updater",
@@ -292,6 +308,7 @@ describe("createBuiltinUpdaterAdapter", () => {
       (domain, code, mode, phase) => {
         const updater = createFakeUpdater();
         const adapter = createBuiltinUpdaterAdapter(updater);
+
         expect(adapter.getLastUpdateError()).toBeUndefined();
         const errorCode = `${domain}:${code}`;
 
@@ -301,6 +318,7 @@ describe("createBuiltinUpdaterAdapter", () => {
         );
 
         const failure = adapter.getLastUpdateError();
+
         expect(failure).toEqual({
           phase,
           failureMode: mode,
@@ -308,6 +326,7 @@ describe("createBuiltinUpdaterAdapter", () => {
           platform: "electron-builtin",
           errorCode,
         });
+
         expect(adapter.getUpdateState()).toEqual({
           type: "failed",
           category: categoryForPhase(phase),
@@ -323,12 +342,15 @@ describe("createBuiltinUpdaterAdapter", () => {
 
     it("a thrown checkForUpdates() surfaces as config-invalid, not a crash", () => {
       const updater = createFakeUpdater();
+
       updater.checkForUpdates = vi.fn(() => {
         throw new Error("Update URL is not set");
       });
+
       const adapter = createBuiltinUpdaterAdapter(updater);
 
       expect(() => adapter.checkForUpdates()).not.toThrow();
+
       expect(adapter.getUpdateState()).toEqual({
         type: "failed",
         category: "updater",

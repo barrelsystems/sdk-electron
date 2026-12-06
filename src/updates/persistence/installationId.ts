@@ -17,28 +17,34 @@ const store = createPersistenceWriter(
 /** Restore one installation ID or generate it once; failed writes retain the same in-memory ID for later persistence. */
 export async function getOrCreateInstallationId(filePath: string): Promise<string> {
   currentFilePath = filePath;
+
   if (cachedInstallationId !== undefined) {
     retryInstallationIdPersistence();
     await waitForInstallationIdPersistence();
+
     return cachedInstallationId;
   }
 
   pending ??= resolveInstallationId(filePath).finally(() => {
     pending = undefined;
   });
+
   return pending;
 }
 
 async function resolveInstallationId(filePath: string): Promise<string> {
   const existing = await readExisting(filePath);
+
   if (existing !== undefined) {
     cachedInstallationId = existing;
+
     return cachedInstallationId;
   }
 
   cachedInstallationId = randomUUID();
   retryInstallationIdPersistence();
   await waitForInstallationIdPersistence();
+
   return cachedInstallationId;
 }
 
@@ -59,6 +65,7 @@ async function readExisting(filePath: string): Promise<string | undefined> {
   try {
     const raw = await readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as { installationId?: string };
+
     return parsed.installationId;
   } catch {
     return undefined;

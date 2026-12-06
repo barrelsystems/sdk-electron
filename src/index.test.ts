@@ -21,6 +21,7 @@ vi.mock("electron", () => ({
 const fakeAdapter = vi.hoisted(() => {
   const listeners: ((state: { type: string; releaseNotes?: string }) => void)[] = [];
   const errorListeners: ((failure: unknown) => void)[] = [];
+
   return {
     getUpdateState: () => ({ type: "idle" }),
     checkForUpdates: () => {},
@@ -68,14 +69,17 @@ describe("init", () => {
 
   it("captures the channel supplied at init time", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false });
+
     vi.stubGlobal("fetch", fetchMock);
     const { init } = await import("./index.js");
     const config = { projectToken: "cred", updates: { channel: "beta" } };
+
     init(config);
     config.updates.channel = "stable";
 
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const call = fetchMock.mock.calls[0];
+
     if (call === undefined) throw new Error("missing check-in");
 
     expect(JSON.parse(call[1].body).channel).toBe("beta");
@@ -85,12 +89,15 @@ describe("init", () => {
     "reports the configured channel %s on startup",
     async (channel) => {
       const fetchMock = vi.fn().mockResolvedValue({ ok: false });
+
       vi.stubGlobal("fetch", fetchMock);
       const { init } = await import("./index.js");
+
       init({ projectToken: "cred", updates: channel === undefined ? {} : { channel } });
 
       await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
       const call = fetchMock.mock.calls[0];
+
       if (call === undefined) throw new Error("missing check-in");
 
       expect(JSON.parse(call[1].body).channel).toBe(channel ?? "stable");
@@ -109,6 +116,7 @@ describe("init", () => {
 
   it("is silent (makes no network call) until init() is called", async () => {
     const fetchSpy = vi.fn();
+
     vi.stubGlobal("fetch", fetchSpy);
     await import("./index.js"); // importing alone must have no side effects
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -117,6 +125,7 @@ describe("init", () => {
   it("throws a typed, synchronous error for a blank project token", async () => {
     const { init } = await import("./index.js");
     const { BarrelConfigError } = await import("./errors.js");
+
     expect(() => init({ projectToken: "   " })).toThrow(BarrelConfigError);
   });
 
@@ -135,6 +144,7 @@ describe("init", () => {
   it("throws a typed, synchronous error when holdCacheMaxAge exceeds 7 days", async () => {
     const { init } = await import("./index.js");
     const { BarrelConfigError } = await import("./errors.js");
+
     expect(() =>
       init({ projectToken: "cred", updates: { holdCacheMaxAge: 8 * 24 * 60 * 60 * 1000 } }),
     ).toThrow(BarrelConfigError);
@@ -144,6 +154,7 @@ describe("init", () => {
     (process as { type?: string }).type = "renderer";
     const { init } = await import("./index.js");
     const { BarrelConfigError } = await import("./errors.js");
+
     expect(() => init({ projectToken: "cred" })).toThrow(BarrelConfigError);
   });
 
@@ -152,7 +163,9 @@ describe("init", () => {
       "fetch",
       vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }),
     );
+
     const { init } = await import("./index.js");
+
     init({ projectToken: "cred" });
     expect(() => init({ projectToken: "cred-2" })).not.toThrow();
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
@@ -160,6 +173,7 @@ describe("init", () => {
 
   it("subscription eligibility is undefined before any successful check-in", async () => {
     const { Updates } = await import("./index.js");
+
     expect(snapshotOf(Updates).eligibility).toBeUndefined();
   });
 
@@ -184,8 +198,10 @@ describe("init", () => {
 
     const { init, Updates } = await import("./index.js");
     const events: unknown[] = [];
+
     Updates.subscribe((event) => events.push(event));
     init({ projectToken: "cred" });
+
     await vi.waitFor(() =>
       expect(events.at(-1)).toMatchObject({ eligibility: { releaseNotes: expect.any(String) } }),
     );
@@ -195,6 +211,7 @@ describe("init", () => {
     });
 
     fakeAdapter.emit({ type: "available", releaseNotes: "Adapter-sourced notes." });
+
     expect(events.at(-1)).toMatchObject({
       state: { releaseNotes: "Adapter-sourced notes." },
       eligibility: { releaseNotes: "Backend-authored notes." },
@@ -206,7 +223,9 @@ describe("init", () => {
   it("subscription lastError falls back to the most recent buffered updateError fact when the adapter has none in memory", async () => {
     const { configureBufferedFacts, recordUpdateErrorFact } =
       await import("./updates/persistence/bufferedFacts.js");
+
     await configureBufferedFacts(join(userDataDir, "barrel-buffered-facts.json"));
+
     recordUpdateErrorFact({
       phase: "download",
       failureMode: "download-transport-failed",
@@ -233,6 +252,7 @@ describe("init", () => {
     );
 
     const { init, Updates } = await import("./index.js");
+
     init({ projectToken: "cred" });
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
 
@@ -242,25 +262,32 @@ describe("init", () => {
       platform: "version-check",
       errorCode: "expected 2.0.0, running 1.0.0",
     });
+
     const { getBufferedFacts } = await import("./updates/persistence/bufferedFacts.js");
+
     expect(getBufferedFacts()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ kind: "updateError", targetVersion: "2.0.0" }),
       ]),
     );
+
     const restartError = getBufferedFacts().find((fact) => fact.kind === "updateError");
+
     expect(restartError?.channel).toBeUndefined();
   });
 
   it("a matching expected version clears the marker and records nothing", async () => {
     const expectationPath = join(userDataDir, "barrel-version-expectation.json");
+
     writeFileSync(expectationPath, JSON.stringify({ expectedVersion: "1.0.0" }));
 
     const { init, Updates } = await import("./index.js");
+
     init({ projectToken: "cred" });
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
 
     expect(snapshotOf(Updates).lastError).toBeUndefined();
+
     await vi.waitFor(() => {
       expect(JSON.parse(readFileSync(expectationPath, "utf8"))).toEqual({});
     });
@@ -268,6 +295,7 @@ describe("init", () => {
 
   it("apply() reports notReady before initialization", async () => {
     const { Updates } = await import("./index.js");
+
     await expect(Updates.apply()).rejects.toMatchObject({ code: "notReady" });
   });
 
@@ -276,8 +304,10 @@ describe("init", () => {
       "fetch",
       vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }),
     );
+
     const { init, Updates } = await import("./index.js");
     const events: unknown[] = [];
+
     Updates.subscribe((event) => events.push(event));
     init({ projectToken: "cred" });
 
@@ -285,6 +315,7 @@ describe("init", () => {
     fakeAdapter.emit({ type: "checking" });
 
     expect(events).toHaveLength(2);
+
     expect(events.at(-1)).toMatchObject({
       state: { type: "checking" },
       eligibility: undefined,
@@ -297,17 +328,21 @@ describe("init", () => {
       "fetch",
       vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }),
     );
+
     const { init, Updates } = await import("./index.js");
+
     init({ projectToken: "cred" });
     // host-control's own internal listener attaches once init() resolves --
     // this is the signal that the adapter itself is now ready.
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
 
     const events: unknown[] = [];
+
     Updates.subscribe((event) => events.push(event));
     fakeAdapter.emit({ type: "available" });
 
     expect(events).toHaveLength(2);
+
     expect(events.at(-1)).toMatchObject({
       state: { type: "available" },
       eligibility: undefined,
@@ -320,7 +355,9 @@ describe("init", () => {
       "fetch",
       vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }),
     );
+
     const { init, Updates } = await import("./index.js");
+
     init({ projectToken: "cred" });
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
 
@@ -328,6 +365,7 @@ describe("init", () => {
     const subscription = Updates.subscribe((event) => events.push(event));
     const remainingEvents: unknown[] = [];
     const remaining = Updates.subscribe((event) => remainingEvents.push(event));
+
     subscription.remove();
     subscription.remove();
     fakeAdapter.emit({ type: "available" });
@@ -345,28 +383,37 @@ describe("init", () => {
     vi.doMock("./updates/squirrelStartup.js", () => ({ quitIfSquirrelStartupEvent: () => true }));
 
     const fetchSpy = vi.fn();
+
     vi.stubGlobal("fetch", fetchSpy);
     const { init } = await import("./index.js");
+
     init({ projectToken: "cred" });
 
     expect(fetchSpy).not.toHaveBeenCalled();
 
     vi.doUnmock("./updates/squirrelStartup.js");
   });
+
   it("isolates snapshots between subscribers and from runtime state", async () => {
     const { init, Updates } = await import("./index.js");
+
     init({ projectToken: "cred" });
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
+
     Updates.subscribe(() => {
       throw new Error("broken observer");
     });
+
     Updates.subscribe(async () => {
       throw new Error("rejected observer");
     });
+
     Updates.subscribe((status) => {
       status.state.type = "checking";
     });
+
     const observed: string[] = [];
+
     Updates.subscribe((status) => {
       observed.push(status.state.type);
     });
@@ -382,9 +429,11 @@ function snapshotOf(
   updates: typeof import("./updates/index.js"),
 ): import("./updates/models/status.js").Status {
   let snapshot: import("./updates/models/status.js").Status | undefined;
+
   const subscription = updates.subscribe((status) => {
     snapshot = status;
   });
+
   subscription.remove();
   if (snapshot === undefined) throw new Error("subscription must deliver its initial snapshot");
 

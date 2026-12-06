@@ -10,7 +10,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // electron-squirrel-startup, and must call init() before creating a window.
 init({
   projectToken: process.env.BARREL_PROJECT_TOKEN ?? "",
-  baseUrl: process.env.BARREL_BASE_URL,
   debug: true,
   updates: {
     updateFeedURL: process.env.BARREL_UPDATE_FEED_URL,
@@ -44,15 +43,18 @@ function createWindow() {
       contents.send("updates:status", status),
     );
   });
+
   contents.ipc.handle("updates:apply", (event) => {
     if (event.senderFrame !== contents.mainFrame)
       throw new Error("Invalid frame");
 
     return Updates.apply();
   });
+
   contents.on("did-start-navigation", (_event, _url, inPlace, isMainFrame) => {
     if (isMainFrame && !inPlace) stop();
   });
+
   contents.once("destroyed", stop);
 
   mainWindow.webContents.on("will-navigate", (event) => event.preventDefault());

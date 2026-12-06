@@ -7,6 +7,7 @@ import type { UpdateEligibility } from "./models/eligibility.js";
  * native updater event mapping. */
 function createStateChangeHub() {
   const listeners: ((state: UpdateState) => void | Promise<void>)[] = [];
+
   return {
     subscribe: (listener: (state: UpdateState) => void | Promise<void>) => {
       listeners.push(listener);
@@ -31,6 +32,7 @@ describe("holdBlocksTheVendorCheck", () => {
       issuedAt: "2026-01-09T23:00:00.000Z",
       environment: "production",
     };
+
     expect(holdBlocksTheVendorCheck(unrestricted, DAY_MS, NOW)).toBe(false);
   });
 
@@ -40,6 +42,7 @@ describe("holdBlocksTheVendorCheck", () => {
       issuedAt: "2026-01-09T23:00:00.000Z",
       environment: "production",
     };
+
     expect(holdBlocksTheVendorCheck(eligible, DAY_MS, NOW)).toBe(false);
   });
 
@@ -49,6 +52,7 @@ describe("holdBlocksTheVendorCheck", () => {
       issuedAt: new Date(NOW - HOUR_MS).toISOString(),
       environment: "production",
     };
+
     expect(holdBlocksTheVendorCheck(held, DAY_MS, NOW)).toBe(true);
   });
 
@@ -58,6 +62,7 @@ describe("holdBlocksTheVendorCheck", () => {
       issuedAt: new Date(NOW - DAY_MS - HOUR_MS).toISOString(),
       environment: "production",
     };
+
     expect(holdBlocksTheVendorCheck(held, DAY_MS, NOW)).toBe(false);
   });
 
@@ -68,6 +73,7 @@ describe("holdBlocksTheVendorCheck", () => {
       environment: "production",
       until: new Date(NOW - 1000).toISOString(),
     };
+
     expect(holdBlocksTheVendorCheck(held, DAY_MS, NOW)).toBe(false);
   });
 
@@ -78,17 +84,20 @@ describe("holdBlocksTheVendorCheck", () => {
       environment: "production",
       until: new Date(NOW + HOUR_MS).toISOString(),
     };
+
     expect(holdBlocksTheVendorCheck(held, DAY_MS, NOW)).toBe(true);
   });
 });
 
 vi.mock("electron", async () => {
   const { EventEmitter } = await import("node:events");
+
   return {
     app: Object.assign(new EventEmitter(), { getVersion: () => "1.0.0" }),
     powerMonitor: new EventEmitter(),
   };
 });
+
 vi.mock("./protocol/checkIn.js", () => ({ sendCheckIn: vi.fn(async () => undefined) }));
 
 import { app, powerMonitor } from "electron";
@@ -127,6 +136,7 @@ function baseCadenceParams(overrides: Partial<Parameters<typeof startCadence>[0]
 it("keeps the fixed timer anchored across focus and removes lifecycle listeners on stop", async () => {
   vi.useFakeTimers();
   const cadence = startCadence(baseCadenceParams());
+
   try {
     await cadence.ready;
     expect(sendCheckIn).toHaveBeenCalledTimes(1);
@@ -150,6 +160,7 @@ it("clamps a below-floor interval and logs it, but reports an above-ceiling inte
   vi.useFakeTimers();
   const log = vi.fn();
   const cadence = startCadence(baseCadenceParams({ checkInIntervalMs: 60_000, log }));
+
   try {
     await cadence.ready;
     expect(log).toHaveBeenCalledWith(expect.stringContaining("below the 900000ms floor"));
@@ -158,9 +169,11 @@ it("clamps a below-floor interval and logs it, but reports an above-ceiling inte
   }
 
   vi.clearAllMocks();
+
   const aboveCeiling = startCadence(
     baseCadenceParams({ checkInIntervalMs: 6 * 60 * 60 * 1000, log }),
   );
+
   try {
     await aboveCeiling.ready;
     expect(log).toHaveBeenCalledWith(expect.stringContaining("above the 7200000ms ceiling"));
@@ -174,9 +187,11 @@ it("clamps a below-floor interval and logs it, but reports an above-ceiling inte
 it("reports the clamped checkInIntervalMs, not the raw configured value, on the periodic check-in", async () => {
   vi.useFakeTimers();
   const cadence = startCadence(baseCadenceParams({ checkInIntervalMs: 60_000 }));
+
   try {
     await cadence.ready;
     const call = vi.mocked(sendCheckIn).mock.calls.at(-1)?.[0];
+
     expect(call?.checkInIntervalMs).toBe(900_000); // clamped to MIN_INTERVAL_MS, not the raw 60_000
   } finally {
     cadence.stop();
@@ -197,16 +212,19 @@ it("reports configured fractional milliseconds rounded to the persisted wire uni
 it("reports the same clamped checkInIntervalMs on a debounced state-triggered sync", async () => {
   vi.useFakeTimers();
   const hub = createStateChangeHub();
+
   const cadence = startCadence(
     baseCadenceParams({
       checkInIntervalMs: 6 * 60 * 60 * 1000, // above the 2h ceiling
       subscribeToStateChanges: hub.subscribe,
     }),
   );
+
   try {
     await cadence.ready;
     await hub.emit({ type: "applying" });
     const call = vi.mocked(sendCheckIn).mock.calls.at(-1)?.[0];
+
     expect(call?.checkInIntervalMs).toBe(2 * 60 * 60 * 1000); // clamped to MAX_INTERVAL_MS
   } finally {
     cadence.stop();
@@ -217,6 +235,7 @@ it("fires immediately on an isolated transition -- critical for `applying`, whic
   vi.useFakeTimers();
   const hub = createStateChangeHub();
   const cadence = startCadence(baseCadenceParams({ subscribeToStateChanges: hub.subscribe }));
+
   try {
     await cadence.ready;
     expect(sendCheckIn).toHaveBeenCalledTimes(1);
@@ -226,6 +245,7 @@ it("fires immediately on an isolated transition -- critical for `applying`, whic
     // after any debounce delay.
     expect(sendCheckIn).toHaveBeenCalledTimes(2);
     const lastCall = vi.mocked(sendCheckIn).mock.calls.at(-1)?.[0];
+
     expect(lastCall?.lifecycleState).toEqual({ type: "applying" });
   } finally {
     cadence.stop();
@@ -236,6 +256,7 @@ it("absorbs a burst inside an already-open window and flushes exactly one traili
   vi.useFakeTimers();
   const hub = createStateChangeHub();
   const cadence = startCadence(baseCadenceParams({ subscribeToStateChanges: hub.subscribe }));
+
   try {
     await cadence.ready;
     expect(sendCheckIn).toHaveBeenCalledTimes(1);
@@ -257,6 +278,7 @@ it("absorbs a burst inside an already-open window and flushes exactly one traili
     await vi.advanceTimersByTimeAsync(1_000);
     expect(sendCheckIn).toHaveBeenCalledTimes(3);
     const lastCall = vi.mocked(sendCheckIn).mock.calls.at(-1)?.[0];
+
     expect(lastCall?.lifecycleState).toEqual({ type: "downloading", progress: 90 });
 
     // Nothing else pending -- no further call once the window has closed.
@@ -271,6 +293,7 @@ it("skips the trailing sync when checkNow already reported the pending state ins
   vi.useFakeTimers();
   const hub = createStateChangeHub();
   const cadence = startCadence(baseCadenceParams({ subscribeToStateChanges: hub.subscribe }));
+
   try {
     await cadence.ready;
     expect(sendCheckIn).toHaveBeenCalledTimes(1);
@@ -288,6 +311,7 @@ it("skips the trailing sync when checkNow already reported the pending state ins
     // inside the same window and already reports the latest state.
     await cadence.checkNow();
     expect(sendCheckIn).toHaveBeenCalledTimes(3);
+
     expect(vi.mocked(sendCheckIn).mock.calls.at(-1)?.[0]?.lifecycleState).toEqual({
       type: "downloading",
       progress: 90,
@@ -306,20 +330,25 @@ it("does not resend a transition when its heartbeat finishes after the trailing 
   vi.useFakeTimers();
   const hub = createStateChangeHub();
   const cadence = startCadence(baseCadenceParams({ subscribeToStateChanges: hub.subscribe }));
+
   try {
     await cadence.ready;
     await hub.emit({ type: "available" });
     const trailing = hub.emit({ type: "downloading", progress: 90 });
+
     let release: () => void = () => {
       throw new Error("heartbeat not started");
     };
+
     vi.mocked(sendCheckIn).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           release = () => resolve(undefined);
         }),
     );
+
     const heartbeat = cadence.checkNow();
+
     await vi.advanceTimersByTimeAsync(5_000);
     expect(sendCheckIn).toHaveBeenCalledTimes(3);
 
@@ -342,12 +371,14 @@ it("flushes the trailing state only after five seconds without a reportable tran
     await hub.emit({ type: "downloading", progress: 10 });
     await vi.advanceTimersByTimeAsync(4_000);
     const pending = hub.emit({ type: "downloading", progress: 90 });
+
     await vi.advanceTimersByTimeAsync(4_999);
     expect(sendCheckIn).toHaveBeenCalledTimes(2);
 
     await vi.advanceTimersByTimeAsync(1);
     await pending;
     expect(sendCheckIn).toHaveBeenCalledTimes(3);
+
     expect(vi.mocked(sendCheckIn).mock.calls.at(-1)?.[0]?.lifecycleState).toEqual({
       type: "downloading",
       progress: 90,
@@ -361,6 +392,7 @@ it("never syncs on `checking` and never reports it as the current state", async 
   vi.useFakeTimers();
   const hub = createStateChangeHub();
   const cadence = startCadence(baseCadenceParams({ subscribeToStateChanges: hub.subscribe }));
+
   try {
     await cadence.ready;
     expect(sendCheckIn).toHaveBeenCalledTimes(1);
@@ -377,6 +409,7 @@ it("never syncs on `checking` and never reports it as the current state", async 
     hub.emit({ type: "checking" });
     await vi.advanceTimersByTimeAsync(cadence.intervalMs);
     const lastCall = vi.mocked(sendCheckIn).mock.calls.at(-1)?.[0];
+
     expect(lastCall?.lifecycleState).toEqual({ type: "downloading", progress: 50 });
   } finally {
     cadence.stop();
@@ -387,6 +420,7 @@ it("a state change after stop() triggers no further check-in", async () => {
   vi.useFakeTimers();
   const hub = createStateChangeHub();
   const cadence = startCadence(baseCadenceParams({ subscribeToStateChanges: hub.subscribe }));
+
   await cadence.ready;
   expect(sendCheckIn).toHaveBeenCalledTimes(1);
 
@@ -401,6 +435,7 @@ it("a state-triggered sync waits out an in-flight periodic tick rather than bein
   vi.useFakeTimers();
   const hub = createStateChangeHub();
   let resolveFirstSend: (() => void) | undefined;
+
   vi.mocked(sendCheckIn).mockImplementationOnce(
     () =>
       new Promise((resolve) => {
@@ -409,12 +444,14 @@ it("a state-triggered sync waits out an in-flight periodic tick rather than bein
   );
 
   const cadence = startCadence(baseCadenceParams({ subscribeToStateChanges: hub.subscribe }));
+
   try {
     // The initial ready tick is now stalled mid-flight.
     expect(cadence.inFlight).toBe(true);
 
     // Arrives while that tick is still in flight -- must not be dropped.
     const synced = hub.emit({ type: "applying" });
+
     expect(sendCheckIn).toHaveBeenCalledTimes(1);
 
     resolveFirstSend?.();
@@ -422,6 +459,7 @@ it("a state-triggered sync waits out an in-flight periodic tick rather than bein
 
     expect(sendCheckIn).toHaveBeenCalledTimes(2);
     const lastCall = vi.mocked(sendCheckIn).mock.calls.at(-1)?.[0];
+
     expect(lastCall?.lifecycleState).toEqual({ type: "applying" });
   } finally {
     cadence.stop();
@@ -432,20 +470,25 @@ it("sends target discovery inside a progress debounce window after an in-flight 
   vi.useFakeTimers();
   const hub = createStateChangeHub();
   const facts: import("./persistence/bufferedFacts.js").BufferedFact[] = [];
+
   const cadence = startCadence(
     baseCadenceParams({ subscribeToStateChanges: hub.subscribe, getBufferedFacts: () => facts }),
   );
+
   try {
     await cadence.ready;
     await hub.emit({ type: "downloading", progress: 1 });
     let finish = () => {};
+
     vi.mocked(sendCheckIn).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           finish = () => resolve(undefined);
         }),
     );
+
     const heartbeat = cadence.checkNow();
+
     facts.push({
       kind: "targetVersion",
       targetVersion: "2.0.0",
@@ -454,8 +497,10 @@ it("sends target discovery inside a progress debounce window after an in-flight 
       lastObservedAt: "2026-01-01T00:00:00Z",
       occurrenceCount: 1,
     });
+
     const discovered = hub.emit({ type: "available" });
     const before = vi.mocked(sendCheckIn).mock.calls.length;
+
     finish();
     await Promise.all([heartbeat, discovered]);
     expect(sendCheckIn).toHaveBeenCalledTimes(before + 1);
@@ -469,11 +514,14 @@ it("opens the normal debounce window after the first target discovery", async ()
   vi.useFakeTimers();
   const hub = createStateChangeHub();
   const facts: import("./persistence/bufferedFacts.js").BufferedFact[] = [];
+
   const cadence = startCadence(
     baseCadenceParams({ subscribeToStateChanges: hub.subscribe, getBufferedFacts: () => facts }),
   );
+
   try {
     await cadence.ready;
+
     facts.push({
       kind: "targetVersion",
       targetVersion: "2.0.0",
@@ -482,9 +530,11 @@ it("opens the normal debounce window after the first target discovery", async ()
       lastObservedAt: "2026-01-01T00:00:00Z",
       occurrenceCount: 1,
     });
+
     await hub.emit({ type: "available" });
     expect(sendCheckIn).toHaveBeenCalledTimes(2);
     const repeated = hub.emit({ type: "available" });
+
     expect(sendCheckIn).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(5000);
     await repeated;

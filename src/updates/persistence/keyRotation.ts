@@ -21,8 +21,10 @@ export async function getOrCreateTrustedKey(path: string, builtInKeyPem: string)
   try {
     const raw = await readFile(path, "utf8");
     const parsed = JSON.parse(raw) as { publicKeyPem?: string };
+
     if (parsed.publicKeyPem !== undefined) {
       cachedTrustedKeyPem = parsed.publicKeyPem;
+
       return cachedTrustedKeyPem;
     }
   } catch {
@@ -30,6 +32,7 @@ export async function getOrCreateTrustedKey(path: string, builtInKeyPem: string)
   }
 
   cachedTrustedKeyPem = builtInKeyPem;
+
   return cachedTrustedKeyPem;
 }
 
@@ -42,19 +45,23 @@ export function getTrustedKey(): string | undefined {
  * only vouch for its own successor. */
 export function applyKeyRotationIfPresent(response: CheckInResponse): void {
   const { nextPublicKeyPem, nextPublicKeySignature } = response;
+
   if (nextPublicKeyPem === undefined || nextPublicKeySignature === undefined) return;
 
   const currentKeyPem = cachedTrustedKeyPem;
+
   if (currentKeyPem === undefined) return;
 
   try {
     const currentPublicKey = createPublicKey(currentKeyPem);
+
     const signatureIsValid = verify(
       null,
       Buffer.from(nextPublicKeyPem, "utf8"),
       currentPublicKey,
       Buffer.from(nextPublicKeySignature, "base64"),
     );
+
     if (!signatureIsValid) return;
 
     createPublicKey(nextPublicKeyPem); // throws on malformed key material -- validate before adopting

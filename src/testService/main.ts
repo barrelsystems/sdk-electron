@@ -10,6 +10,7 @@ import { RoutesLayer } from "./routes.js";
 import { runBufferExitProbe } from "./bufferExitProbe.js";
 
 const probeConfig = process.env["BARREL_BUFFER_PROBE"];
+
 if (probeConfig) await runBufferExitProbe(probeConfig);
 
 const program = Effect.gen(function* () {

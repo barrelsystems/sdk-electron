@@ -10,6 +10,7 @@ function loadElectronUpdater(): { autoUpdater: ElectronUpdaterLike } {
   // resolves `electron-updater`'s getter-based `autoUpdater` export to
   // `undefined`, instead of invoking the getter the way `require` does.
   const electronUpdater = createRequire(import.meta.url)("electron-updater");
+
   return electronUpdater as { autoUpdater: ElectronUpdaterLike };
 }
 
@@ -19,6 +20,7 @@ export function createUpdaterAdapter(
 ): UpdaterAdapter {
   try {
     const electronUpdater = load();
+
     return createElectronUpdaterAdapter(electronUpdater.autoUpdater);
   } catch {
     return createBuiltinUpdaterAdapter(builtinAutoUpdater);

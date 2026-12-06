@@ -4,8 +4,10 @@ import type { BuiltinUpdaterError } from "./builtinUpdaterErrorMap.js";
 
 function macError(domain?: string, code?: number): BuiltinUpdaterError {
   const error: BuiltinUpdaterError = new Error("x");
+
   if (domain !== undefined) error.domain = domain;
   if (code !== undefined) error.code = code;
+
   return error;
 }
 
@@ -127,10 +129,12 @@ describe("mapBuiltinUpdaterError", () => {
         failureMode: "unknown",
         phase: "check",
       });
+
       expect(mapBuiltinUpdaterError(macError(), "relaunching")).toEqual({
         failureMode: "unknown",
         phase: "install",
       });
+
       expect(mapBuiltinUpdaterError(macError(), "configuring")).toEqual({
         failureMode: "unknown",
         phase: "config",

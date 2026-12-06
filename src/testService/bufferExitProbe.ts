@@ -17,14 +17,18 @@ import { blockedBufferWrite, setBufferPersistence } from "./bufferPersistenceCon
 async function runProbe(config: unknown): Promise<unknown> {
   return new Promise((resolve, reject) => {
     let result: unknown;
+
     const child = fork(fileURLToPath(new URL("./main.ts", import.meta.url)), [], {
       env: { ...process.env, BARREL_BUFFER_PROBE: JSON.stringify(config) },
       stdio: ["ignore", "ignore", "inherit", "ipc"],
     });
+
     child.on("message", (message) => {
       result = message;
     });
+
     child.once("error", reject);
+
     child.once("exit", (code) =>
       code === 0 ? resolve(result) : reject(new Error(`buffer probe exited: ${code}`)),
     );
@@ -39,10 +43,13 @@ export async function probeBufferExit(
 
   try {
     const pendingWriteObserved = await runProbe({ directory, facts, mode, reload: false });
+
     const persisted = JSON.parse(
       await readFile(join(directory, "barrel-buffered-facts.json"), "utf8"),
     ) as object;
+
     const recoveredFacts = await runProbe({ directory, facts, mode, reload: true });
+
     return { ...persisted, recoveredFacts, pendingWriteObserved };
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -56,25 +63,33 @@ export async function runBufferExitProbe(config: string): Promise<void> {
     reload: boolean;
     facts: FactObservation[];
   };
+
   const path = join(directory, "barrel-buffered-facts.json");
+
   await configureBufferedFacts(path, { writeSnapshot: writeBufferSnapshot });
+
   if (reload) {
     await send(getBufferedFacts());
     process.exit(0);
   }
 
   if (mode === "pending") await setBufferPersistence(path, "blocked");
+
   for (const fact of facts) recordObservation(fact);
+
   if (mode === "pending") {
     const deadline = Date.now() + 2000;
+
     while (!blockedBufferWrite() && Date.now() < deadline)
       await new Promise<void>((resolve) => setTimeout(resolve, 5));
+
     if (!blockedBufferWrite()) throw new Error("writer did not reach the gate");
   } else {
     await waitForBufferedFactsPersistence();
     // Only the production exit handler can recreate the removed file.
     await unlink(path);
   }
+
   await send(mode === "pending");
   process.exit(0);
 }

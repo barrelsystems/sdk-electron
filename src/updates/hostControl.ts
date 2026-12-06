@@ -42,11 +42,14 @@ export function startHostControl(params: HostControlParams): HostControl {
   function track(operation: Promise<void>): Promise<void> {
     pending.add(operation);
     activeOperation = operation;
+
     function finished(): void {
       pending.delete(operation);
       if (activeOperation === operation) activeOperation = undefined;
     }
+
     void operation.then(finished, finished);
+
     return operation;
   }
 
@@ -57,6 +60,7 @@ export function startHostControl(params: HostControlParams): HostControl {
       trustedKeyPem: params.getTrustedKeyPem(),
       log: params.log,
     });
+
     if (eligibility) params.onEligibility?.(eligibility);
 
     return eligibility?.type !== "held";
@@ -65,6 +69,7 @@ export function startHostControl(params: HostControlParams): HostControl {
   function downloadOutcome(state: UpdateState): Error | true | undefined {
     if (state.type === "downloaded") return true;
     if (state.type === "update-cancelled") return new ActionError("cancelled");
+
     if (state.type === "failed")
       return new ActionError("failed", params.adapter.getLastUpdateError());
 
@@ -73,19 +78,23 @@ export function startHostControl(params: HostControlParams): HostControl {
 
   async function downloadUpdate(): Promise<void> {
     if (action) throw new ActionError("alreadyInProgress");
+
     if (params.adapter.getUpdateState().type !== "available")
       throw new ActionError("noUpdateAvailable");
 
     action = "download";
+
     try {
       if (!(await canProceed("pre-download"))) throw new ActionError("held");
 
       await new Promise<void>((resolve, reject) => {
         settleDownload = (state) => {
           const outcome = downloadOutcome(state);
+
           if (outcome === true) resolve();
           else if (outcome) reject(outcome);
         };
+
         params.adapter.downloadUpdate();
         settleDownload(params.adapter.getUpdateState());
       });
@@ -97,11 +106,14 @@ export function startHostControl(params: HostControlParams): HostControl {
 
   async function applyNow(): Promise<void> {
     const targetVersion = params.adapter.getTargetVersion();
+
     if (targetVersion !== undefined) {
       await params.recordVersionExpectation(targetVersion);
       awaitingApplyOutcome = true;
     }
+
     await params.adapter.quitAndInstall();
+
     if (params.adapter.getUpdateState().type === "failed") {
       throw new ActionError("failed", params.adapter.getLastUpdateError());
     }
@@ -109,10 +121,12 @@ export function startHostControl(params: HostControlParams): HostControl {
 
   async function applyUpdate(): Promise<void> {
     if (action) throw new ActionError("alreadyInProgress");
+
     if (params.adapter.getUpdateState().type !== "downloaded")
       throw new ActionError("nothingDownloadedYet");
 
     action = "apply";
+
     try {
       if (!(await canProceed("pre-apply"))) throw new ActionError("held");
 
@@ -127,15 +141,18 @@ export function startHostControl(params: HostControlParams): HostControl {
     if (quitHandlerRegistered) return;
 
     quitHandlerRegistered = true;
+
     app.on("before-quit", (event) => {
       if (!pendingInstall) return;
 
       pendingInstall = false;
       event.preventDefault();
       const existingAction = activeOperation;
+
       void track(
         (async () => {
           await existingAction;
+
           if (params.adapter.getUpdateState().type === "downloaded") await applyUpdate();
           else app.quit();
         })(),
@@ -145,13 +162,16 @@ export function startHostControl(params: HostControlParams): HostControl {
 
   params.adapter.onStateChange((state) => {
     settleDownload?.(state);
+
     if (state.type === "available" && params.autoDownload && !action) {
       void track(downloadUpdate()).catch(() => {});
     }
+
     if (state.type === "downloaded") {
       pendingInstall = true;
       registerQuitHandler();
     }
+
     if (state.type === "failed" && awaitingApplyOutcome) {
       awaitingApplyOutcome = false;
       void params.clearVersionExpectation();

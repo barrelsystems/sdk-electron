@@ -53,8 +53,10 @@ export function holdBlocksTheVendorCheck(
 ): boolean {
   if (updateEligibility?.type !== "held") return false;
   if (now - Date.parse(updateEligibility.issuedAt) > holdCacheMaxAge) return false;
+
   if (updateEligibility.until !== undefined && now > Date.parse(updateEligibility.until))
     return false;
+
   return true;
 }
 
@@ -83,15 +85,18 @@ export function startCadence(params: CadenceParams): Cadence {
       `cadence: requested interval ${params.checkInIntervalMs}ms is below the ${MIN_INTERVAL_MS}ms floor, clamped`,
     );
   }
+
   if (params.checkInIntervalMs > MAX_INTERVAL_MS) {
     params.log?.(
       `cadence: requested interval ${params.checkInIntervalMs}ms is above the ${MAX_INTERVAL_MS}ms ceiling, clamped`,
     );
   }
+
   const interval = Math.min(
     Math.max(Math.round(params.checkInIntervalMs), MIN_INTERVAL_MS),
     MAX_INTERVAL_MS,
   );
+
   const jitterFraction = computeJitterFraction(params.connection.installationId);
   const jitteredInterval = Math.round(interval * (1 + jitterFraction));
 
@@ -104,11 +109,13 @@ export function startCadence(params: CadenceParams): Cadence {
   // it, so a tick that happens to fire mid-check still reports the last
   // state that actually meant something.
   const initialState = params.getUpdateState();
+
   // Falls back to `idle` explicitly rather than assume the adapter always
   // starts there -- true in practice, but not a guarantee this makes.
   let lastReportableState: ReportableUpdateState = isReportableUpdateState(initialState)
     ? initialState
     : { type: "idle" };
+
   // `undefined` means closed -- see `scheduleDebouncedSync` below for why
   // each edge of an open window exists.
   let debounceWindow: DebounceWindow | undefined;
@@ -121,6 +128,7 @@ export function startCadence(params: CadenceParams): Cadence {
   const performSend = async (): Promise<void> => {
     inFlight = true;
     const revisionBeingSent = stateRevision;
+
     try {
       params.retryInstallationPersistence();
       const env = collectEnvironment();
@@ -128,6 +136,7 @@ export function startCadence(params: CadenceParams): Cadence {
       // snapshot on ACK, is what keeps a fact recorded mid-flight from being
       // wiped alongside facts that were actually sent.
       const bufferedFacts = params.getBufferedFacts();
+
       const response = await sendCheckIn({
         connection: params.connection,
         sdkVersion: params.sdkVersion,
@@ -143,8 +152,10 @@ export function startCadence(params: CadenceParams): Cadence {
         checkInIntervalMs: interval,
         log: params.log,
       });
+
       lastSentRevision = revisionBeingSent;
       if (response !== undefined) params.clearBufferedFacts(bufferedFacts);
+
       params.onEligibilityResponse(response);
     } finally {
       inFlight = false;
@@ -157,9 +168,12 @@ export function startCadence(params: CadenceParams): Cadence {
   const sendStateCheckIn = (): Promise<void> => {
     if (inFlight) {
       params.log?.("cadence: check-in skipped, one is already in flight");
+
       return Promise.resolve();
     }
+
     currentOperation = performSend();
+
     return currentOperation;
   };
 
@@ -175,6 +189,7 @@ export function startCadence(params: CadenceParams): Cadence {
     if (stopped || (!force && stateRevision === lastSentRevision)) return;
 
     currentOperation = performSend();
+
     return currentOperation;
   };
 
@@ -189,6 +204,7 @@ export function startCadence(params: CadenceParams): Cadence {
     ) {
       params.checkForUpdates();
     }
+
     // A synchronous vendor callback may already have started the same sync.
     await (currentOperation ?? sendStateCheckIn());
   };
@@ -196,6 +212,7 @@ export function startCadence(params: CadenceParams): Cadence {
   const scheduleDebouncedSync = (): Promise<void> => {
     function closeWindow(): void {
       const closed = debounceWindow;
+
       debounceWindow = undefined;
       if (closed === undefined) return;
 
@@ -218,13 +235,16 @@ export function startCadence(params: CadenceParams): Cadence {
       // a one-shot transition like `applying`, which can be followed
       // within milliseconds by the process exiting for good.
       const leading = sendStateCheckInRetrying();
+
       debounceWindow = {
         trailingSyncPending: false,
         resolvers: [],
         timer: setTimeout(closeWindow, STATE_SYNC_DEBOUNCE_MS),
       };
+
       return leading;
     }
+
     // Inside an already-open window: absorbed, deferred to its trailing edge.
     debounceWindow.trailingSyncPending = true;
     clearTimeout(debounceWindow.timer);
@@ -237,12 +257,15 @@ export function startCadence(params: CadenceParams): Cadence {
 
   params.subscribeToStateChanges((state) => {
     if (stopped || !isReportableUpdateState(state)) return undefined;
+
     lastReportableState = state;
     stateRevision += 1;
+
     // Discovery must not wait behind the progress debounce window.
     const targetFact = [...params.getBufferedFacts()]
       .reverse()
       .find((fact) => fact.kind === "targetVersion");
+
     if (state.type === "applying") return sendStateCheckInRetrying({ force: true });
 
     if (targetFact !== undefined && targetFact !== lastTargetFact) {
@@ -255,6 +278,7 @@ export function startCadence(params: CadenceParams): Cadence {
 
   const ready = tick();
   const timer = setInterval(() => void tick(), jitteredInterval);
+
   const trigger = (): void => {
     void tick();
   };
@@ -271,13 +295,16 @@ export function startCadence(params: CadenceParams): Cadence {
     checkNow: tick,
     stop() {
       stopped = true;
+
       if (debounceWindow !== undefined) {
         clearTimeout(debounceWindow.timer);
         // Nothing further will ever sync once stopped -- release anyone
         // awaiting an absorbed sync rather than leave them hanging forever.
         for (const resolve of debounceWindow.resolvers) resolve();
+
         debounceWindow = undefined;
       }
+
       clearInterval(timer);
       powerMonitor.removeListener("resume", trigger);
       app.removeListener("browser-window-focus", trigger);

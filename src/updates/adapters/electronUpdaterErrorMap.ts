@@ -123,15 +123,19 @@ export function mapElectronUpdaterError(
   if (code === "HTTP_ERROR_404" && currentPhase === "check") {
     return { failureMode: "manifest-unreachable", phase: "check" };
   }
+
   if (code !== undefined && code.startsWith("HTTP_ERROR_")) {
     return { failureMode: "download-transport-failed", phase: "download" };
   }
+
   if (code !== undefined && code in CODE_TO_FAILURE) {
     return CODE_TO_FAILURE[code] as { failureMode: UpdateFailureMode; phase: Phase };
   }
+
   if (code !== undefined && NODE_STORAGE_ERRNO_CODES.has(code)) {
     return { failureMode: "temp-storage-constraint", phase: "download" };
   }
+
   if (code !== undefined && NODE_NETWORK_ERRNO_CODES.has(code)) {
     return { failureMode: "download-transport-failed", phase: "download" };
   }

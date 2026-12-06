@@ -29,6 +29,7 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
   function setState(newState: UpdateState): Promise<void> {
     state = newState;
     recordLifecycleStateFact(newState);
+
     return stateChangeListeners.notify(newState);
   }
 
@@ -38,6 +39,7 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
     errorCode: string | null,
   ): void {
     const built = classifyAndRecordFailure("electron-builtin", failureMode, phase, errorCode);
+
     lastError = built.failure;
     void updateErrorListeners.notify(built.failure);
     void setState(built.state);
@@ -69,6 +71,7 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
     guardAdapterCallback("electron-builtin:update-downloaded", () => {
       targetVersion = releaseName !== "" ? releaseName : undefined;
       recordTargetVersionFact(targetVersion);
+
       void setState({
         type: "downloaded",
         ...(releaseNotes !== "" && releaseNotes !== undefined && { releaseNotes }),
@@ -79,13 +82,16 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
   updater.on("error", (error: BuiltinUpdaterError) => {
     guardAdapterCallback("electron-builtin:error", () => {
       const operation: BuiltinOperation = awaitingRelaunch ? "relaunching" : "checking";
+
       awaitingRelaunch = false;
       targetVersion = undefined;
       const { failureMode, phase } = mapBuiltinUpdaterError(error, operation);
+
       const errorCode =
         process.platform === "darwin" && error.domain !== undefined && error.code !== undefined
           ? `${error.domain}:${error.code}`
           : null;
+
       recordFailure(failureMode, phase, errorCode);
     });
   });
@@ -99,12 +105,15 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
       // cycle," not just "until the next error" -- a relaunch that never
       // errors must not mislabel some unrelated, later check failure.
       awaitingRelaunch = false;
+
       try {
         updater.checkForUpdates();
       } catch (error) {
         const builtinError: BuiltinUpdaterError =
           error instanceof Error ? error : new Error(String(error));
+
         const { failureMode, phase } = mapBuiltinUpdaterError(builtinError, "configuring");
+
         recordFailure(failureMode, phase, null);
       }
     },
@@ -114,6 +123,7 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
     downloadUpdate() {},
     quitAndInstall() {
       awaitingRelaunch = true;
+
       return applyAndQuit(setState, () => {
         try {
           updater.quitAndInstall();
@@ -124,6 +134,7 @@ export function createBuiltinUpdaterAdapter(updater: AutoUpdater): UpdaterAdapte
           targetVersion = undefined;
           const native = error instanceof Error ? error : new Error(String(error));
           const { failureMode, phase } = mapBuiltinUpdaterError(native, "relaunching");
+
           recordFailure(failureMode, phase, native.message);
         }
       });

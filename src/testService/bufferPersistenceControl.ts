@@ -3,6 +3,7 @@ import { mkdir, rm } from "node:fs/promises";
 import { basename } from "node:path";
 
 type Mode = "normal" | "blocked" | "failed";
+
 let mode: Mode = "normal";
 let waiting = false;
 let release: (() => void) | undefined;
@@ -24,19 +25,23 @@ export async function setBufferPersistence(path: string, next: Mode): Promise<vo
   release?.();
   gate = undefined;
   release = undefined;
+
   // The filesystem wrapper loads this module while persistence initializes.
   // Resolve the completion barrier only when a control command runs.
   const { waitForBufferedFactsPersistence } =
     await import("../updates/persistence/bufferedFacts.js");
+
   await waitForBufferedFactsPersistence();
 
   if (mode === "failed") await rm(path, { recursive: true, force: true });
+
   if (next === "failed") {
     await rm(path, { force: true });
     await mkdir(path, { recursive: true });
   }
 
   mode = next;
+
   if (next === "blocked")
     gate = new Promise<void>((resolve) => {
       release = resolve;

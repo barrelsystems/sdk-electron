@@ -33,5 +33,6 @@ export async function checkPreAction(
   });
 
   if (!parsed) return undefined;
+
   return verifyAndParseUpdateEligibility(parsed, params.trustedKeyPem);
 }

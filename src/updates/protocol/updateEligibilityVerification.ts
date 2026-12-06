@@ -10,12 +10,14 @@ export function verifyAndParseUpdateEligibility(
 ): UpdateEligibility | undefined {
   try {
     const publicKey = createPublicKey(publicKeyPem);
+
     const signatureIsValid = verify(
       null,
       Buffer.from(response.updateEligibility, "utf8"),
       publicKey,
       Buffer.from(response.signature, "base64"),
     );
+
     if (!signatureIsValid) return undefined;
 
     const value: unknown = JSON.parse(response.updateEligibility);

@@ -45,8 +45,11 @@ export async function runBufferCommand(payload: BufferCommand): Promise<unknown>
   switch (payload.command) {
     case "setBufferPersistence": {
       const directory = process.env["BARREL_TEST_DATA_DIR"];
+
       if (!directory) throw new Error("isolated storage unavailable");
+
       await setBufferPersistence(join(directory, "barrel-buffered-facts.json"), payload.mode);
+
       return null;
     }
     case "getBufferPersistenceState":
@@ -55,17 +58,21 @@ export async function runBufferCommand(payload: BufferCommand): Promise<unknown>
       if (payload.concurrent)
         await Promise.all(payload.facts.map(async (fact) => recordObservation(fact)));
       else for (const fact of payload.facts) recordObservation(fact);
+
       return null;
     case "getBufferedFacts":
       return getBufferedFacts();
     case "clearBuffer":
       clearBufferedFacts(getBufferedFacts());
       await waitForBufferedFactsPersistence();
+
       return null;
     case "getPersistedBuffer": {
       await waitForBufferedFactsPersistence();
       const directory = process.env["BARREL_TEST_DATA_DIR"];
+
       if (!directory) throw new Error("isolated storage unavailable");
+
       return JSON.parse(await readFile(join(directory, "barrel-buffered-facts.json"), "utf8"));
     }
   }

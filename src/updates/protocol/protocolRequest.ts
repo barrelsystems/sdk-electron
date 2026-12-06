@@ -34,14 +34,17 @@ export async function postProtocolRequest(
 
     if (!response.ok) {
       params.log?.(`${params.label}: received a non-2xx response (${response.status})`);
+
       return undefined;
     }
 
     const parsed = (await response.json()) as CheckInResponse;
+
     if (parsed.protocolVersion !== PROTOCOL_VERSION) {
       params.log?.(
         `${params.label}: rejected unrecognized protocolVersion ${parsed.protocolVersion}`,
       );
+
       return undefined;
     }
 
@@ -50,6 +53,7 @@ export async function postProtocolRequest(
     params.log?.(
       `${params.label}: failed (${error instanceof Error ? error.message : "unknown error"})`,
     );
+
     return undefined;
   } finally {
     clearTimeout(timeout);

@@ -8,17 +8,20 @@ import {
 } from "./electronUpdaterAdapter.js";
 
 const mockApp = vi.hoisted(() => ({ isPackaged: false }));
+
 vi.mock("electron", () => ({ app: mockApp }));
 vi.mock("node:os", () => ({ release: vi.fn() }));
 
 function createFakeUpdater(): ElectronUpdaterLike & EventEmitter {
   const emitter = new EventEmitter() as ElectronUpdaterLike & EventEmitter;
+
   emitter.checkForUpdates = vi.fn().mockResolvedValue(null);
   emitter.downloadUpdate = vi.fn().mockResolvedValue(null);
   emitter.quitAndInstall = vi.fn();
   emitter.setFeedURL = vi.fn();
   emitter.autoDownload = true;
   emitter.forceDevUpdateConfig = false;
+
   return emitter;
 }
 
@@ -57,12 +60,14 @@ describe("createElectronUpdaterAdapter", () => {
     const adapter = createElectronUpdaterAdapter(updater);
 
     updater.emit("update-available", { releaseNotes: "Fixed a crash on launch." });
+
     expect(adapter.getUpdateState()).toEqual({
       type: "available",
       releaseNotes: "Fixed a crash on launch.",
     });
 
     updater.emit("download-progress", { percent: 10 });
+
     expect(adapter.getUpdateState()).toEqual({
       type: "downloading",
       progress: 10,
@@ -70,6 +75,7 @@ describe("createElectronUpdaterAdapter", () => {
     });
 
     updater.emit("update-downloaded");
+
     expect(adapter.getUpdateState()).toEqual({
       type: "downloaded",
       releaseNotes: "Fixed a crash on launch.",
@@ -141,6 +147,7 @@ describe("createElectronUpdaterAdapter", () => {
     const error = Object.assign(new Error("manifest not signed"), {
       code: "ERR_UPDATER_MANIFEST_NOT_SIGNED",
     });
+
     updater.emit("error", error);
 
     expect(adapter.getUpdateState()).toEqual({
@@ -149,6 +156,7 @@ describe("createElectronUpdaterAdapter", () => {
       failureMode: "signature-missing",
       errorCode: "ERR_UPDATER_MANIFEST_NOT_SIGNED",
     });
+
     expect(adapter.getLastUpdateError()).toEqual({
       phase: "verify",
       failureMode: "signature-missing",
@@ -194,6 +202,7 @@ describe("createElectronUpdaterAdapter", () => {
   it("preserves the native name of an authorization error that has no code", () => {
     const updater = createFakeUpdater();
     const adapter = createElectronUpdaterAdapter(updater);
+
     const error = Object.assign(new Error("localized authorization message"), {
       name: "ElevationDeniedError",
     });
@@ -210,11 +219,13 @@ describe("createElectronUpdaterAdapter", () => {
 
   it("getLastUpdateError returns undefined until something has actually failed", () => {
     const adapter = createElectronUpdaterAdapter(createFakeUpdater());
+
     expect(adapter.getLastUpdateError()).toBeUndefined();
   });
 
   it("checkForUpdates() delegates to the underlying updater and swallows its rejection", async () => {
     const updater = createFakeUpdater();
+
     updater.checkForUpdates = vi.fn().mockRejectedValue(new Error("boom"));
     const adapter = createElectronUpdaterAdapter(updater);
 
@@ -225,6 +236,7 @@ describe("createElectronUpdaterAdapter", () => {
   it("a bug in the adapter's own event handling never escapes or crashes the listener", () => {
     const updater = createFakeUpdater();
     const adapter = createElectronUpdaterAdapter(updater);
+
     // An unexpected shape (no code/message) must not throw out of the emitter.
     expect(() => updater.emit("download-progress", null as never)).not.toThrow();
     expect(adapter.getUpdateState()).toEqual({ type: "idle" });
@@ -232,6 +244,7 @@ describe("createElectronUpdaterAdapter", () => {
 
   it("forces electron-updater's own autoDownload off -- host-control owns download timing", () => {
     const updater = createFakeUpdater();
+
     createElectronUpdaterAdapter(updater);
 
     expect(updater.autoDownload).toBe(false);
@@ -239,6 +252,7 @@ describe("createElectronUpdaterAdapter", () => {
 
   it("downloadUpdate() delegates to the underlying updater and swallows its rejection", async () => {
     const updater = createFakeUpdater();
+
     updater.downloadUpdate = vi.fn().mockRejectedValue(new Error("boom"));
     const adapter = createElectronUpdaterAdapter(updater);
 
@@ -258,6 +272,7 @@ describe("createElectronUpdaterAdapter", () => {
   it("quitAndInstall() reports `applying` before the underlying updater is called", async () => {
     const updater = createFakeUpdater();
     const adapter = createElectronUpdaterAdapter(updater);
+
     updater.quitAndInstall = vi.fn(() => {
       expect(adapter.getUpdateState()).toEqual({ type: "applying" });
     });
@@ -279,6 +294,7 @@ describe("createElectronUpdaterAdapter", () => {
       provider: "generic",
       url: "https://updates.example.com/latest.json",
     });
+
     expect(updater.forceDevUpdateConfig).toBe(true);
   });
 
@@ -296,6 +312,7 @@ describe("createElectronUpdaterAdapter", () => {
     const updater = createFakeUpdater();
     const adapter = createElectronUpdaterAdapter(updater);
     const states: unknown[] = [];
+
     adapter.onStateChange((state) => {
       states.push(state);
     });
@@ -311,9 +328,11 @@ describe("createElectronUpdaterAdapter", () => {
     const adapter = createElectronUpdaterAdapter(updater);
     const first: unknown[] = [];
     const second: unknown[] = [];
+
     adapter.onStateChange((state) => {
       first.push(state);
     });
+
     adapter.onStateChange((state) => {
       second.push(state);
     });
@@ -328,6 +347,7 @@ describe("createElectronUpdaterAdapter", () => {
     const updater = createFakeUpdater();
     const adapter = createElectronUpdaterAdapter(updater);
     const failures: unknown[] = [];
+
     adapter.onUpdateError((failure) => {
       failures.push(failure);
     });
@@ -345,6 +365,7 @@ describe("createElectronUpdaterAdapter", () => {
     updater.emit("error", new Error("boom"));
 
     const failures: unknown[] = [];
+
     adapter.onUpdateError((failure) => {
       failures.push(failure);
     });
@@ -363,6 +384,7 @@ describe("createElectronUpdaterAdapter", () => {
     });
 
     expect(supported).toBe(false);
+
     expect(getBufferedFacts()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -373,12 +395,14 @@ describe("createElectronUpdaterAdapter", () => {
         expect.objectContaining({ kind: "updateError", targetVersion: "2.0.0", channel: "stable" }),
       ]),
     );
+
     expect(adapter.getUpdateState()).toEqual({
       type: "failed",
       category: "updater",
       failureMode: "platform-unsupported",
       errorCode: "isUpdateSupported:minimumSystemVersion",
     });
+
     expect(adapter.getLastUpdateError()).toMatchObject({
       phase: "config",
       failureMode: "platform-unsupported",
@@ -388,6 +412,7 @@ describe("createElectronUpdaterAdapter", () => {
   it("supports the update when the host OS satisfies minimumSystemVersion", () => {
     vi.mocked(release).mockReturnValue("21.0.0");
     const updater = createFakeUpdater();
+
     createElectronUpdaterAdapter(updater);
 
     expect(updater.isUpdateSupported({ version: "2.0.0", minimumSystemVersion: "20.0.0" })).toBe(
@@ -397,6 +422,7 @@ describe("createElectronUpdaterAdapter", () => {
 
   it("supports the update when the release declares no minimumSystemVersion", () => {
     const updater = createFakeUpdater();
+
     createElectronUpdaterAdapter(updater);
 
     expect(updater.isUpdateSupported({ version: "2.0.0" })).toBe(true);
@@ -405,6 +431,7 @@ describe("createElectronUpdaterAdapter", () => {
   it("fails open, like electron-updater's own default, when minimumSystemVersion isn't parseable", () => {
     vi.mocked(release).mockReturnValue("19.0.0");
     const updater = createFakeUpdater();
+
     createElectronUpdaterAdapter(updater);
 
     expect(
@@ -414,6 +441,7 @@ describe("createElectronUpdaterAdapter", () => {
 
   it("a bug in isUpdateSupported's own logic never escapes or crashes electron-updater's call", () => {
     const updater = createFakeUpdater();
+
     createElectronUpdaterAdapter(updater);
 
     expect(updater.isUpdateSupported(null as never)).toBe(true);
@@ -422,6 +450,7 @@ describe("createElectronUpdaterAdapter", () => {
   it("does not replace a verified candidate while waiting to apply it", () => {
     const updater = createFakeUpdater();
     const adapter = createElectronUpdaterAdapter(updater);
+
     updater.emit("update-available", { version: "2.0.0" });
     updater.emit("update-downloaded");
 
@@ -434,8 +463,10 @@ describe("createElectronUpdaterAdapter", () => {
 
   it("turns a rejection without a native error event into a terminal failure", async () => {
     const updater = createFakeUpdater();
+
     updater.downloadUpdate = vi.fn().mockRejectedValue(new Error("native transport"));
     const adapter = createElectronUpdaterAdapter(updater);
+
     updater.emit("update-available", { version: "2.0.0" });
 
     adapter.downloadUpdate();
@@ -446,10 +477,13 @@ describe("createElectronUpdaterAdapter", () => {
 
   it("classifies a synchronous installer throw instead of reporting successful handoff", async () => {
     const updater = createFakeUpdater();
+
     updater.quitAndInstall = vi.fn(() => {
       throw new Error("native installer");
     });
+
     const adapter = createElectronUpdaterAdapter(updater);
+
     updater.emit("update-downloaded");
 
     await adapter.quitAndInstall();

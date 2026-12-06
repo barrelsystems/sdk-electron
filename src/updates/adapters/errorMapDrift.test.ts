@@ -13,15 +13,19 @@ function readSourceFiles(
   skipFiles: readonly string[],
 ): string[] {
   const texts: string[] = [];
+
   for (const entry of readdirSync(dir)) {
     if (skipDirs.includes(entry)) continue;
+
     const full = join(dir, entry);
+
     if (statSync(full).isDirectory()) {
       texts.push(...readSourceFiles(full, skipDirs, skipFiles));
     } else if (entry.endsWith(".js") && !skipFiles.includes(entry)) {
       texts.push(readFileSync(full, "utf8"));
     }
   }
+
   return texts;
 }
 
@@ -31,21 +35,26 @@ function readSourceFiles(
 function extractErrCodes(sources: readonly string[]): Set<string> {
   const codes = new Set<string>();
   const pattern = /,\s*["'](ERR_[A-Z0-9_]+)["']\s*\)/g;
+
   for (const source of sources) {
     for (const match of source.matchAll(pattern)) {
       const code = match[1];
+
       if (code !== undefined) codes.add(code);
     }
   }
+
   return codes;
 }
 
 describe("electron-updater / builder-util-runtime exhaustiveness", () => {
   it("accounts for every real ERR_* code the installed libraries can throw on a reachable path", () => {
     const electronUpdaterOut = dirname(require_.resolve("electron-updater"));
+
     const builderUtilRuntimePkg = require_.resolve("builder-util-runtime/package.json", {
       paths: [electronUpdaterOut],
     });
+
     const builderUtilRuntimeOut = join(dirname(builderUtilRuntimePkg), "out");
 
     const realCodes = extractErrCodes([
@@ -65,6 +74,7 @@ describe("electron-updater / builder-util-runtime exhaustiveness", () => {
 
     const unaccountedFor = [...realCodes].filter((code) => {
       const result = mapElectronUpdaterError(Object.assign(new Error("x"), { code }), "idle");
+
       return result.failureMode === "unknown";
     });
 
