@@ -9,16 +9,18 @@ macOS and Windows.
 
 ## Install
 
-There is no tagged release yet. Install from source:
+Install the early-access beta:
 
 ```sh
-npm install github:barrelsystems/sdk-electron
+npm install @barrel-kit/electron@0.1.0-beta.1
 ```
+
+For a source checkout, use `npm install github:barrelsystems/sdk-electron`.
 
 ## Quick start
 
 ```ts
-import { init, Updates } from "@barrel-kit/sdk-electron";
+import { init, Updates } from "@barrel-kit/electron";
 
 init({ projectToken: "your-project-token", updates: { autoDownload: false } });
 

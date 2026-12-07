@@ -3,7 +3,7 @@
   "productName": "Barrel Electron Builder Example",
   "version": "1.0.0",
   "private": true,
-  "description": "Example @barrel-kit/sdk-electron integration, packaged with electron-builder.",
+  "description": "Example @barrel-kit/electron integration, packaged with electron-builder.",
   "type": "module",
   "main": "main.js",
   "scripts": {
@@ -40,7 +40,7 @@
     "@types/node": "^24.0.0"
   },
   "dependencies": {
-    "@barrel-kit/sdk-electron": "link:../..",
+    "@barrel-kit/electron": "link:../..",
     "electron-squirrel-startup": "^1.0.1",
     "electron-updater": "^6.8.11"
   },
@@ -53,9 +53,7 @@
       "@electron/asar": "^4.3.4",
       "minimatch@<4": "^3.1.5",
       "minimatch@>=5 <6": "^5.1.9",
-      "minimatch@>=9 <10": "^9.0.9",
-      "minimatch@>=10 <11": "^10.2.6",
-      "minimatch@>=11": "^11.0.10"
+      "minimatch@>=9": "^11.0.10"
     }
   },
   "engines": {

@@ -12,15 +12,13 @@ overrides:
   '@electron/asar': ^4.3.4
   minimatch@<4: ^3.1.5
   minimatch@>=5 <6: ^5.1.9
-  minimatch@>=9 <10: ^9.0.9
-  minimatch@>=10 <11: ^10.2.6
-  minimatch@>=11: ^11.0.10
+  minimatch@>=9: ^11.0.10
 
 importers:
 
   .:
     dependencies:
-      '@barrel-kit/sdk-electron':
+      '@barrel-kit/electron':
         specifier: link:../..
         version: link:../..
       electron-squirrel-startup:

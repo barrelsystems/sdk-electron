@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in improving `@barrel-kit/sdk-electron`.
+Thanks for your interest in improving `@barrel-kit/electron`.
 
 ## Reporting a bug or requesting a feature
 
@@ -60,3 +60,7 @@ or its chunks.
 ## Code of conduct
 
 Participation in this project is governed by our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Releases
+
+See [RELEASING.md](RELEASING.md) for package preparation, publication setup and recovery.

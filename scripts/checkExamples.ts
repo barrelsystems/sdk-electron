@@ -50,7 +50,7 @@ try {
   }
 
   const { version } = manifest;
-  const archive = join(workspace, `barrel-kit-sdk-electron-${version}.tgz`);
+  const archive = join(workspace, `barrel-kit-electron-${version}.tgz`);
 
   for (const name of ["electron-forge-app", "electron-builder-app"]) {
     const example = join(workspace, name);

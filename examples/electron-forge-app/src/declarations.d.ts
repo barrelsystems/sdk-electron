@@ -1,5 +1,5 @@
 /// <reference types="@electron-forge/plugin-vite/forge-vite-env" />
-import type { Updates } from '@barrel-kit/sdk-electron';
+import type { Updates } from '@barrel-kit/electron';
 
 declare global {
   interface Window {

@@ -1,4 +1,4 @@
-import { createPublicKey, verify } from "node:crypto";
+import { createPublicKey, verify, type KeyObject } from "node:crypto";
 import type { UpdateEligibility } from "../models/eligibility.js";
 import type { CheckInResponse } from "./wireTypes.js";
 
@@ -9,7 +9,9 @@ export function verifyAndParseUpdateEligibility(
   publicKeyPem: string,
 ): UpdateEligibility | undefined {
   try {
-    const publicKey = createPublicKey(publicKeyPem);
+    const publicKey = ed25519PublicKey(publicKeyPem);
+
+    if (publicKey === undefined) return undefined;
 
     const signatureIsValid = verify(
       null,
@@ -49,5 +51,16 @@ function isUpdateEligibility(value: unknown): value is UpdateEligibility {
       return !("priority" in value) || value.priority === "normal" || value.priority === "high";
     default:
       return false;
+  }
+}
+
+/** Protocol v1 accepts Ed25519 keys; a valid PEM cannot select another algorithm. */
+export function ed25519PublicKey(pem: string): KeyObject | undefined {
+  try {
+    const key = createPublicKey(pem);
+
+    return key.asymmetricKeyType === "ed25519" ? key : undefined;
+  } catch {
+    return undefined;
   }
 }

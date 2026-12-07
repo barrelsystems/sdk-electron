@@ -1,7 +1,7 @@
 import { app, BrowserWindow } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { init, Updates } from "@barrel-kit/sdk-electron";
+import { init, Updates } from "@barrel-kit/electron";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -26,7 +26,7 @@ function createWindow() {
   });
 
   const contents = mainWindow.webContents;
-  /** @type {import("@barrel-kit/sdk-electron").Updates.Subscription | undefined} */
+  /** @type {import("@barrel-kit/electron").Updates.Subscription | undefined} */
   let subscription;
 
   function stop() {

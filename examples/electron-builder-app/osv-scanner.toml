@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+effectiveUntil = 2027-03-07
+reason = "Build tooling retains glob 7.2.3 through temp/rimraf and electron-installer-common. Inspected callers do not set the ignore option required by this advisory. The fixed major breaks their callback API; reassess after a compatible parent upgrade or any dependency/call-site change."

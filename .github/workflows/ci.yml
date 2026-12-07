@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_call:
   pull_request:
     branches: [master]
   push:
@@ -71,6 +72,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Validate package contents
+        run: pnpm check:package
+
       - name: Validate packaged SDK in both examples
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
@@ -105,10 +109,41 @@ jobs:
 
   verify:
     if: always()
-    needs: [verify-platform]
+    needs: [verify-platform, release-tooling, dependency-scan]
     runs-on: ubuntu-latest
     steps:
       - name: Require every platform to pass
         env:
+          SCAN_RESULT: ${{ needs.dependency-scan.result }}
+          TOOLING_RESULT: ${{ needs.release-tooling.result }}
           PLATFORM_RESULT: ${{ needs.verify-platform.result }}
-        run: test "$PLATFORM_RESULT" = success
+        run: test "$SCAN_RESULT" = success && test "$TOOLING_RESULT" = success && test "$PLATFORM_RESULT" = success
+
+  release-tooling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check release scripts
+        run: shellcheck scripts/*.sh
+      - name: Test release boundary
+        run: bash scripts/test-release.sh
+      - name: Test registry and identity boundaries
+        run: |
+          bash scripts/test-key.sh
+          bash scripts/test-npm.sh
+
+  dependency-scan:
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    with:
+      fail-on-vuln: true
+      upload-sarif: false
+      scan-args: |
+        --lockfile=./pnpm-lock.yaml
+        --lockfile=./examples/electron-builder-app/pnpm-lock.yaml
+        --lockfile=./examples/electron-forge-app/pnpm-lock.yaml

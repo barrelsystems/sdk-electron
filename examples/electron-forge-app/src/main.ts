@@ -1,6 +1,6 @@
 import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
-import { init, Updates } from '@barrel-kit/sdk-electron';
+import { init, Updates } from '@barrel-kit/electron';
 
 // init() owns the Squirrel-startup check itself (quitting before any window
 // exists when needed) -- a host app must never also check

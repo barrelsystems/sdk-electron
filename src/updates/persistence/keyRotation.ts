@@ -1,6 +1,7 @@
-import { createPublicKey, verify } from "node:crypto";
+import { verify } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
+import { ed25519PublicKey } from "../protocol/updateEligibilityVerification.js";
 import type { CheckInResponse } from "../protocol/wireTypes.js";
 import { createPersistenceWriter } from "./persistenceWriter.js";
 
@@ -20,9 +21,15 @@ export async function getOrCreateTrustedKey(path: string, builtInKeyPem: string)
 
   try {
     const raw = await readFile(path, "utf8");
-    const parsed = JSON.parse(raw) as { publicKeyPem?: string };
+    const parsed: unknown = JSON.parse(raw);
 
-    if (parsed.publicKeyPem !== undefined) {
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      "publicKeyPem" in parsed &&
+      typeof parsed.publicKeyPem === "string" &&
+      ed25519PublicKey(parsed.publicKeyPem) !== undefined
+    ) {
       cachedTrustedKeyPem = parsed.publicKeyPem;
 
       return cachedTrustedKeyPem;
@@ -53,7 +60,9 @@ export function applyKeyRotationIfPresent(response: CheckInResponse): void {
   if (currentKeyPem === undefined) return;
 
   try {
-    const currentPublicKey = createPublicKey(currentKeyPem);
+    const currentPublicKey = ed25519PublicKey(currentKeyPem);
+
+    if (currentPublicKey === undefined || ed25519PublicKey(nextPublicKeyPem) === undefined) return;
 
     const signatureIsValid = verify(
       null,
@@ -64,7 +73,6 @@ export function applyKeyRotationIfPresent(response: CheckInResponse): void {
 
     if (!signatureIsValid) return;
 
-    createPublicKey(nextPublicKeyPem); // throws on malformed key material -- validate before adopting
     cachedTrustedKeyPem = nextPublicKeyPem;
     void store.persist();
   } catch {

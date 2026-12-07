@@ -1,4 +1,4 @@
-import type { Updates } from '@barrel-kit/sdk-electron';
+import type { Updates } from '@barrel-kit/electron';
 import './index.css';
 
 const message = document.querySelector<HTMLElement>('#update-state');

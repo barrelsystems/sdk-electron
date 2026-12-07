@@ -1,8 +1,23 @@
 {
-  "name": "@barrel-kit/sdk-electron",
-  "version": "0.0.1",
+  "name": "@barrel-kit/electron",
+  "version": "0.1.0-beta.1",
   "description": "Barrel's release-intelligence SDK for Electron apps.",
+  "keywords": [
+    "auto-update",
+    "barrel",
+    "desktop",
+    "electron",
+    "release-intelligence"
+  ],
+  "homepage": "https://barrel.codes",
+  "bugs": {
+    "url": "https://github.com/barrelsystems/sdk-electron/issues"
+  },
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/barrelsystems/sdk-electron.git"
+  },
   "files": [
     "dist"
   ],
@@ -15,6 +30,9 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsdown",
@@ -29,7 +47,8 @@
     "size": "size-limit",
     "unused": "knip",
     "check:examples": "tsx scripts/checkExamples.ts",
-    "install:examples": "pnpm --dir examples/electron-builder-app install --frozen-lockfile && pnpm --dir examples/electron-forge-app install --frozen-lockfile"
+    "install:examples": "pnpm --dir examples/electron-builder-app install --frozen-lockfile && pnpm --dir examples/electron-forge-app install --frozen-lockfile",
+    "check:package": "tsx scripts/checkPackage.ts"
   },
   "devDependencies": {
     "@barrel-kit/sdk-conformance-harness": "github:barrelsystems/sdk-conformance-harness#dist",
@@ -64,7 +83,7 @@
   },
   "size-limit": [
     {
-      "name": "import { init, ... } from '@barrel-kit/sdk-electron'",
+      "name": "import { init, ... } from '@barrel-kit/electron'",
       "path": [
         "dist/index.js",
         "dist/chunks/*.js"
