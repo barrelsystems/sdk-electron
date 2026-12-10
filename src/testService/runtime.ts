@@ -43,9 +43,6 @@ export async function command(payload: AdapterCommand): Promise<unknown> {
       throw new Error("exit probes run in their own process");
     case "getUpdateState":
       return sdk.getStatus().state;
-    // Stale harness dependency still declares this command; drop once it republishes.
-    case "getUpdateEligibility":
-      return null;
     case "getLastUpdateError":
       return sdk.getStatus().lastError ?? null;
     case "getUpdaterActivity":
