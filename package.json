@@ -1,6 +1,6 @@
 {
   "name": "@barrel-kit/electron",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "Barrel's release-intelligence SDK for Electron apps.",
   "keywords": [
     "auto-update",

@@ -11,15 +11,11 @@ artifacts and signing keys stay with you.
 
 ## Install
 
-Requires Electron 30 or later. Install the published beta:
+Requires Electron 30 or later. Install the early-access SDK:
 
 ```sh
-npm install @barrel-kit/electron@0.1.0-beta.1
+npm install @barrel-kit/electron
 ```
-
-The example below follows current source; the published beta predates the
-observation-only integration. The integration guide identifies the source
-installation to use after these changes merge, before the next SDK release.
 
 ## Connect your app
 
