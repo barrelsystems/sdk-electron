@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   cadenceState,
@@ -41,8 +41,6 @@ export async function command(payload: AdapterCommand): Promise<unknown> {
       return runBufferCommand(payload);
     case "probeBufferExit":
       throw new Error("exit probes run in their own process");
-    case "getUpdateEligibility":
-      return sdk.getStatus().eligibility ?? null;
     case "getUpdateState":
       return sdk.getStatus().state;
     case "getLastUpdateError":
@@ -77,11 +75,6 @@ export async function initialize(config: CreateAdapterRequest): Promise<void> {
   if (!directory) throw new Error("worker requires an isolated data directory");
 
   await mkdir(directory, { recursive: true });
-
-  await writeFile(
-    join(directory, "barrel-trusted-key.json"),
-    JSON.stringify({ publicKeyPem: config.publicKeyPem }),
-  );
 
   if (config.installationPersistence === "failed") {
     await mkdir(join(directory, "barrel-installation.json"));

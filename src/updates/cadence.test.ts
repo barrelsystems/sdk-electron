@@ -1,7 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { holdBlocksTheVendorCheck, startCadence } from "./cadence.js";
+import { afterEach, expect, it, vi } from "vitest";
+import { startCadence } from "./cadence.js";
 import type { UpdateState } from "./models/state.js";
-import type { UpdateEligibility } from "./models/eligibility.js";
 
 /** Models adapter listeners while keeping cadence tests independent of
  * native updater event mapping. */
@@ -16,78 +15,6 @@ function createStateChangeHub() {
       Promise.all(listeners.map((listener) => listener(state))).then(() => undefined),
   };
 }
-
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
-const NOW = Date.parse("2026-01-10T00:00:00.000Z");
-
-describe("holdBlocksTheVendorCheck", () => {
-  it("returns false when there is no UpdateEligibility yet", () => {
-    expect(holdBlocksTheVendorCheck(undefined, DAY_MS, NOW)).toBe(false);
-  });
-
-  it("returns false for an unrestricted UpdateEligibility", () => {
-    const unrestricted: UpdateEligibility = {
-      type: "unrestricted",
-      issuedAt: "2026-01-09T23:00:00.000Z",
-      environment: "production",
-    };
-
-    expect(holdBlocksTheVendorCheck(unrestricted, DAY_MS, NOW)).toBe(false);
-  });
-
-  it("returns false for an eligible UpdateEligibility", () => {
-    const eligible: UpdateEligibility = {
-      type: "eligible",
-      issuedAt: "2026-01-09T23:00:00.000Z",
-      environment: "production",
-    };
-
-    expect(holdBlocksTheVendorCheck(eligible, DAY_MS, NOW)).toBe(false);
-  });
-
-  it("returns true for a held UpdateEligibility issued 1 hour ago, under the default 24h ceiling", () => {
-    const held: UpdateEligibility = {
-      type: "held",
-      issuedAt: new Date(NOW - HOUR_MS).toISOString(),
-      environment: "production",
-    };
-
-    expect(holdBlocksTheVendorCheck(held, DAY_MS, NOW)).toBe(true);
-  });
-
-  it("fails open once the held UpdateEligibility's age exceeds holdCacheMaxAge", () => {
-    const held: UpdateEligibility = {
-      type: "held",
-      issuedAt: new Date(NOW - DAY_MS - HOUR_MS).toISOString(),
-      environment: "production",
-    };
-
-    expect(holdBlocksTheVendorCheck(held, DAY_MS, NOW)).toBe(false);
-  });
-
-  it("fails open once the operator's own `until` has passed, even under holdCacheMaxAge", () => {
-    const held: UpdateEligibility = {
-      type: "held",
-      issuedAt: new Date(NOW - HOUR_MS).toISOString(),
-      environment: "production",
-      until: new Date(NOW - 1000).toISOString(),
-    };
-
-    expect(holdBlocksTheVendorCheck(held, DAY_MS, NOW)).toBe(false);
-  });
-
-  it("still holds when `until` is in the future", () => {
-    const held: UpdateEligibility = {
-      type: "held",
-      issuedAt: new Date(NOW - HOUR_MS).toISOString(),
-      environment: "production",
-      until: new Date(NOW + HOUR_MS).toISOString(),
-    };
-
-    expect(holdBlocksTheVendorCheck(held, DAY_MS, NOW)).toBe(true);
-  });
-});
 
 vi.mock("electron", async () => {
   const { EventEmitter } = await import("node:events");
@@ -125,10 +52,7 @@ function baseCadenceParams(overrides: Partial<Parameters<typeof startCadence>[0]
     subscribeToStateChanges: () => {},
     getBufferedFacts: () => [],
     clearBufferedFacts: () => {},
-    onEligibilityResponse: () => {},
     checkForUpdates: () => {},
-    getUpdateEligibility: () => undefined,
-    holdCacheMaxAge: DAY_MS,
     ...overrides,
   };
 }

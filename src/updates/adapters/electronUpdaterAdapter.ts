@@ -88,7 +88,7 @@ function compareOsVersions(a: string, b: string): number | null {
 /** Owns `electron-updater`'s singleton entirely -- the host never calls it directly. */
 export function createElectronUpdaterAdapter(updater: ElectronUpdaterLike): UpdaterAdapter {
   // Full-wrap: host-control owns every download's timing via its own
-  // pre-action-check gate, never electron-updater's own auto-trigger.
+  // applying-state report, never electron-updater's own auto-trigger.
   updater.autoDownload = false;
 
   let state: UpdateState = { type: "idle" };

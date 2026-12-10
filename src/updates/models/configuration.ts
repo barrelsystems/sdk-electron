@@ -9,7 +9,4 @@ export interface Config {
   /** Where your own update feed lives. Omit to use whatever the host
    * app's own packaging tool already configured at build time. */
   updateFeedURL?: string;
-  /** Milliseconds. Default 24h; `init()` throws synchronously above the
-   * 7-day ceiling. A cached `held` UpdateEligibility older than this fails open. */
-  holdCacheMaxAge?: number;
 }

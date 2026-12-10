@@ -47,10 +47,4 @@ export interface CheckInRequest {
 
 export interface CheckInResponse {
   protocolVersion: typeof PROTOCOL_VERSION;
-  updateEligibility: string;
-  signature: string;
-  // Optional new key, signed by the currently trusted key. Both fields
-  // are absent when no rotation is announced.
-  nextPublicKeyPem?: string;
-  nextPublicKeySignature?: string;
 }

@@ -1,22 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ActionError } from "./models/actionError.js";
 import type { UpdateState } from "./models/state.js";
-import type { UpdateEligibility } from "./models/eligibility.js";
 
 const appOn = vi.fn();
 const appQuit = vi.fn();
 
-const checkPreAction = vi.hoisted(() =>
-  vi.fn<(params: unknown) => Promise<UpdateEligibility | undefined>>(),
-);
-
 vi.mock("electron", () => ({ app: { on: appOn, quit: appQuit } }));
-vi.mock("./protocol/preActionCheck.js", () => ({ checkPreAction }));
-
-function stubUpdateEligibility(type: "unrestricted" | "held"): void {
-  checkPreAction.mockResolvedValue({ type, issuedAt: "2026-01-01T00:00:00Z", environment: "test" });
-}
-
 function createFakeAdapter({
   initialState = { type: "idle" },
   targetVersion = undefined,
@@ -59,28 +47,20 @@ describe("startHostControl", () => {
   beforeEach(() => {
     appOn.mockClear();
     appQuit.mockClear();
-    checkPreAction.mockReset();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("downloads automatically on 'available' when autoDownload is on and the UpdateEligibility isn't held", async () => {
+  it("downloads automatically on 'available' when autoDownload is on", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter();
 
     startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
@@ -92,42 +72,11 @@ describe("startHostControl", () => {
   it("never downloads when autoDownload is off", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter();
 
     startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: false,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
-      recordVersionExpectation: vi.fn(),
-      clearVersionExpectation: vi.fn(),
-    });
-
-    adapter.emit({ type: "available" });
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(adapter.downloadUpdate).not.toHaveBeenCalled();
-  });
-
-  it("does not download when a fresh pre-action-check reports a Hold", async () => {
-    const { startHostControl } = await import("./hostControl.js");
-
-    stubUpdateEligibility("held");
-    const adapter = createFakeAdapter();
-
-    startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
-      autoDownload: true,
-      adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
@@ -140,18 +89,11 @@ describe("startHostControl", () => {
   it("on natural quit, installs a downloaded update once pre-apply check clears it", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter();
 
     startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
@@ -169,19 +111,12 @@ describe("startHostControl", () => {
   it("records the version-expectation marker right before quitAndInstall(), on natural quit", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "idle" }, targetVersion: "2.0.0" });
     const recordVersionExpectation = vi.fn();
 
     startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation,
       clearVersionExpectation: vi.fn(),
     });
@@ -196,7 +131,6 @@ describe("startHostControl", () => {
   it("awaits the version-expectation write before calling quitAndInstall() -- never fire-and-forget", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "idle" }, targetVersion: "2.0.0" });
     let resolveWrite: () => void = () => {};
 
@@ -205,14 +139,8 @@ describe("startHostControl", () => {
     );
 
     startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation,
       clearVersionExpectation: vi.fn(),
     });
@@ -230,19 +158,12 @@ describe("startHostControl", () => {
   it("clears the version expectation when this session's own code already classified the apply failure", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "idle" }, targetVersion: "2.0.0" });
     const clearVersionExpectation = vi.fn();
 
     startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation,
     });
@@ -266,19 +187,12 @@ describe("startHostControl", () => {
   it("never records a version expectation when the adapter has no target version", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "idle" } });
     const recordVersionExpectation = vi.fn();
 
     startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation,
       clearVersionExpectation: vi.fn(),
     });
@@ -290,45 +204,13 @@ describe("startHostControl", () => {
     expect(recordVersionExpectation).not.toHaveBeenCalled();
   });
 
-  it("on natural quit, a Hold since the last check-in lets the app quit without installing", async () => {
-    const { startHostControl } = await import("./hostControl.js");
-
-    stubUpdateEligibility("held");
-    const adapter = createFakeAdapter();
-
-    startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
-      autoDownload: true,
-      adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
-      recordVersionExpectation: vi.fn(),
-      clearVersionExpectation: vi.fn(),
-    });
-
-    adapter.emit({ type: "downloaded" });
-    captureBeforeQuitHandler()({ preventDefault: vi.fn() });
-
-    await vi.waitFor(() => expect(appQuit).toHaveBeenCalledTimes(1));
-    expect(adapter.quitAndInstall).not.toHaveBeenCalled();
-  });
-
   it("applyUpdate() rejects when nothing has downloaded yet", async () => {
     const { startHostControl } = await import("./hostControl.js");
     const adapter = createFakeAdapter({ initialState: { type: "idle" } });
 
     const control = startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
@@ -340,18 +222,11 @@ describe("startHostControl", () => {
   it("applyUpdate() installs immediately once something is downloaded, ahead of natural quit", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "downloaded" } });
 
     const control = startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
@@ -363,8 +238,6 @@ describe("startHostControl", () => {
   it("records the version-expectation marker right before quitAndInstall(), on a host-triggered applyUpdate()", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
-
     const adapter = createFakeAdapter({
       initialState: { type: "downloaded" },
       targetVersion: "2.0.0",
@@ -373,14 +246,8 @@ describe("startHostControl", () => {
     const recordVersionExpectation = vi.fn();
 
     const control = startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation,
       clearVersionExpectation: vi.fn(),
     });
@@ -393,18 +260,11 @@ describe("startHostControl", () => {
   it("applyUpdate(), triggered after a natural 'downloaded' transition, installs only once -- quitAndInstall()'s own quit sequence must not re-trigger the before-quit interceptor", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter();
 
     const control = startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
@@ -432,14 +292,8 @@ describe("startHostControl", () => {
     const adapter = createFakeAdapter({ initialState: { type: "idle" } });
 
     const control = startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: false,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
@@ -451,18 +305,11 @@ describe("startHostControl", () => {
   it("downloadUpdate() triggers a download once an update is available, even with autoDownload off", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "available" } });
 
     const control = startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: false,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
@@ -471,44 +318,14 @@ describe("startHostControl", () => {
     await vi.waitFor(() => expect(adapter.downloadUpdate).toHaveBeenCalledTimes(1));
   });
 
-  it("downloadUpdate() does not download when a fresh pre-action-check reports a Hold", async () => {
-    const { startHostControl } = await import("./hostControl.js");
-
-    stubUpdateEligibility("held");
-    const adapter = createFakeAdapter({ initialState: { type: "available" } });
-
-    const control = startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
-      autoDownload: false,
-      adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
-      recordVersionExpectation: vi.fn(),
-      clearVersionExpectation: vi.fn(),
-    });
-
-    await expect(control.downloadUpdate()).rejects.toThrow(ActionError);
-    expect(adapter.downloadUpdate).not.toHaveBeenCalled();
-  });
-
   it("downloadUpdate() waits for verified completion and rejects concurrent actions", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "available" } });
 
     const control = startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: false,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
@@ -527,44 +344,30 @@ describe("startHostControl", () => {
     expect(completed).toBe(true);
   });
 
-  it("applyUpdate() rejects with ActionError when a fresh pre-action-check reports a Hold", async () => {
+  it("applyUpdate() invokes the native updater for an already downloaded update", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("held");
     const adapter = createFakeAdapter({ initialState: { type: "downloaded" } });
 
     const control = startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
 
-    await expect(control.applyUpdate()).rejects.toThrow(ActionError);
-    expect(adapter.quitAndInstall).not.toHaveBeenCalled();
+    await control.applyUpdate();
+    expect(adapter.quitAndInstall).toHaveBeenCalledTimes(1);
   });
 
   it("applyUpdate() resolves once quitAndInstall()'s applying check-in has landed", async () => {
     const { startHostControl } = await import("./hostControl.js");
 
-    stubUpdateEligibility("unrestricted");
     const adapter = createFakeAdapter({ initialState: { type: "downloaded" } });
 
     const control = startHostControl({
-      connection: {
-        baseUrl: "https://ingest.example.com",
-        projectToken: "cred",
-        installationId: "id",
-      },
       autoDownload: true,
       adapter,
-      getTrustedKeyPem: () => "trusted-key-pem",
       recordVersionExpectation: vi.fn(),
       clearVersionExpectation: vi.fn(),
     });
@@ -578,14 +381,11 @@ describe("startHostControl", () => {
     async (type) => {
       const { startHostControl } = await import("./hostControl.js");
 
-      stubUpdateEligibility("unrestricted");
       const adapter = createFakeAdapter({ initialState: { type: "available" } });
 
       const control = startHostControl({
-        connection: { baseUrl: "https://example.com", projectToken: "cred", installationId: "id" },
         autoDownload: false,
         adapter,
-        getTrustedKeyPem: () => "key",
         recordVersionExpectation: async () => {},
         clearVersionExpectation: async () => {},
       });
@@ -609,25 +409,27 @@ describe("startHostControl", () => {
     },
   );
 
-  it("publishes a verified pre-action Hold without starting a native download", async () => {
+  it("native download and apply never request backend authorization", async () => {
     const { startHostControl } = await import("./hostControl.js");
-
-    stubUpdateEligibility("held");
     const adapter = createFakeAdapter({ initialState: { type: "available" } });
-    const onEligibility = vi.fn();
-
+    const fetch = vi.fn(() => {
+      throw new Error("unexpected network authorization");
+    });
+    vi.stubGlobal("fetch", fetch);
     const control = startHostControl({
-      connection: { baseUrl: "https://example.com", projectToken: "cred", installationId: "id" },
       autoDownload: false,
       adapter,
-      onEligibility,
-      getTrustedKeyPem: () => "key",
-      recordVersionExpectation: async () => {},
-      clearVersionExpectation: async () => {},
+      recordVersionExpectation: vi.fn(),
+      clearVersionExpectation: vi.fn(),
     });
 
-    await expect(control.downloadUpdate()).rejects.toMatchObject({ code: "held" });
-    expect(onEligibility).toHaveBeenCalledWith(expect.objectContaining({ type: "held" }));
-    expect(adapter.downloadUpdate).not.toHaveBeenCalled();
+    const download = control.downloadUpdate();
+    adapter.emit({ type: "downloaded" });
+    await download;
+    await control.applyUpdate();
+
+    expect(adapter.downloadUpdate).toHaveBeenCalledOnce();
+    expect(adapter.quitAndInstall).toHaveBeenCalledOnce();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

@@ -45,20 +45,6 @@ The npm organization owner must complete first-package bootstrap before OIDC can
 publish; do not add a permanent npm token as a shortcut.
 Prereleases use the `beta` dist-tag; stable releases use `latest`.
 
-The public Ed25519 verification key is embedded in `src/updates/keys.ts`.
-Before the first publication, verify it against the production signing identity;
-a valid public-key encoding alone does not prove that identity.
-
-Set repository variable `EXPECTED_ELIGIBILITY_KEY_SHA256` to the independently
-verified production public key's DER SHA-256 fingerprint. This is public identity
-metadata, not a private signing key. Releases fail if it is absent or mismatched;
-do not populate it by blindly copying the source key being checked.
-
-The required CI gate includes an OSV scan of the SDK and example lockfiles.
-Known vulnerabilities fail that gate; scanner outages are not treated as a clean
-scan. The pinned upstream workflow produces an Actions report artifact without
-uploading SARIF to the repository's code-scanning dashboard.
-
 ## Dependency exception
 
 Each example's `osv-scanner.toml` temporarily excludes only

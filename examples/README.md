@@ -43,7 +43,7 @@ Menu.buildFromTemplate([
 ```
 
 Keep a native status subscription to enable menu actions only when appropriate.
-The utility validates state and eligibility for every action regardless of UI.
+The utility validates the current update state for every action regardless of UI.
 `pnpm check:examples` installs the current SDK tarball into temporary copies of
 both examples, typechecks their source, and builds unpacked applications using
 their respective packagers. It leaves the working examples untouched and removes

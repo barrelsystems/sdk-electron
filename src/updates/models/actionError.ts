@@ -5,7 +5,6 @@ export type ActionErrorCode =
   | "noUpdateAvailable"
   | "nothingDownloadedYet"
   | "alreadyInProgress"
-  | "held"
   | "cancelled"
   | "failed";
 
