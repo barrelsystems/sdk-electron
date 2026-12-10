@@ -5,12 +5,16 @@ const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), 
   version: string;
 };
 
-export default defineConfig({
-  entry: ["src/index.ts"],
-  format: ["esm"],
+const shared = {
+  format: ["esm"] as const,
   dts: true,
   fixedExtension: false,
-  outputOptions: { chunkFileNames: "chunks/[name]-[hash].js" },
-  platform: "node",
+  platform: "node" as const,
   define: { __SDK_VERSION__: JSON.stringify(pkg.version) },
+};
+
+export default defineConfig({
+  ...shared,
+  entry: ["src/index.ts"],
+  outputOptions: { chunkFileNames: "chunks/[name]-[hash].js" },
 });

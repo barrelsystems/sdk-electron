@@ -1,5 +1,3 @@
-import { createPublicKey } from "node:crypto";
-import { join } from "node:path";
 import { Effect, FileSystem, Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { PackageCheckError } from "./errors.js";
@@ -87,24 +85,6 @@ export const checkPackage = Effect.fn("checkPackage")(function* (options: {
 
   const packed = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Packed))(stdout);
   yield* validatePackageFiles(packed.files.map((file) => file.path));
-  const source = yield* fs.readFileString(join("src", "updates", "keys.ts"));
-  const begin = source.indexOf("-----BEGIN PUBLIC KEY-----");
-  const end = source.indexOf("-----END PUBLIC KEY-----", begin);
-
-  if (begin < 0 || end <= begin || !source.includes('"https://ingest.barrel.codes"')) {
-    return yield* new PackageCheckError({
-      message: "Production verification key or endpoint is missing",
-    });
-  }
-
-  const key = yield* Effect.try({
-    try: () => createPublicKey(source.slice(begin, end + "-----END PUBLIC KEY-----".length)),
-    catch: (cause) => new PackageCheckError({ message: "Invalid public key", cause }),
-  });
-
-  if (key.asymmetricKeyType !== "ed25519") {
-    return yield* new PackageCheckError({ message: "Verification key must use Ed25519" });
-  }
 
   yield* Effect.log(
     `Validated ${manifest.name}@${manifest.version}: ${packed.files.length} package files`,

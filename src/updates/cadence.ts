@@ -4,8 +4,7 @@ import { collectEnvironment } from "./env.js";
 import { computeJitterFraction } from "./jitter.js";
 import type { BufferedFact } from "./persistence/bufferedFacts.js";
 import type { UpdateState, ReportableUpdateState } from "./models/state.js";
-import type { UpdateEligibility } from "./models/eligibility.js";
-import type { BackendConnection, CheckInResponse } from "./protocol/wireTypes.js";
+import type { BackendConnection } from "./protocol/wireTypes.js";
 import { isReportableUpdateState } from "./models/state.js";
 
 export const DEFAULT_INTERVAL_MS = 30 * 60 * 1000;
@@ -14,8 +13,6 @@ const MIN_INTERVAL_MS = 15 * 60 * 1000;
  * than its longer-range liveness window, regardless of what interval a
  * host configures. */
 const MAX_INTERVAL_MS = 2 * 60 * 60 * 1000;
-export const DEFAULT_HOLD_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-export const MAX_HOLD_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** Collapses a burst of reportable state transitions (chiefly rapid
  * `downloading` progress updates) into one outgoing check-in. */
 const STATE_SYNC_DEBOUNCE_MS = 5_000;
@@ -36,28 +33,8 @@ export interface CadenceParams {
   getBufferedFacts: () => readonly BufferedFact[];
   /** Called only once ingestion ACKs the check-in that carried `sent` -- never optimistically. */
   clearBufferedFacts: (sent: readonly BufferedFact[]) => void;
-  onEligibilityResponse: (response: CheckInResponse | undefined) => void;
   checkForUpdates: () => void;
-  getUpdateEligibility: () => UpdateEligibility | undefined;
-  holdCacheMaxAge: number;
   log?: ((message: string) => void) | undefined;
-}
-
-/** `undefined`/`unrestricted`/`eligible` never hold the check -- only a confirmed `held` UpdateEligibility
- * within its ceiling (the earlier of `holdCacheMaxAge` and the operator's own `until`) does, so an offline
- * client fails open. */
-export function holdBlocksTheVendorCheck(
-  updateEligibility: UpdateEligibility | undefined,
-  holdCacheMaxAge: number,
-  now: number,
-): boolean {
-  if (updateEligibility?.type !== "held") return false;
-  if (now - Date.parse(updateEligibility.issuedAt) > holdCacheMaxAge) return false;
-
-  if (updateEligibility.until !== undefined && now > Date.parse(updateEligibility.until))
-    return false;
-
-  return true;
 }
 
 /** One open leading+trailing debounce window: `scheduleDebouncedSync` owns
@@ -155,8 +132,6 @@ export function startCadence(params: CadenceParams): Cadence {
 
       lastSentRevision = revisionBeingSent;
       if (response !== undefined) params.clearBufferedFacts(bufferedFacts);
-
-      params.onEligibilityResponse(response);
     } finally {
       inFlight = false;
       currentOperation = undefined;
@@ -196,14 +171,7 @@ export function startCadence(params: CadenceParams): Cadence {
   const tick = async (): Promise<void> => {
     if (stopped || inFlight) return;
 
-    // The vendor update-feed check piggybacks on this same cadence but
-    // MUST NOT run while held -- a Hold gates the check itself, not just
-    // the download/apply actions downstream of it.
-    if (
-      !holdBlocksTheVendorCheck(params.getUpdateEligibility(), params.holdCacheMaxAge, Date.now())
-    ) {
-      params.checkForUpdates();
-    }
+    params.checkForUpdates();
 
     // A synchronous vendor callback may already have started the same sync.
     await (currentOperation ?? sendStateCheckIn());

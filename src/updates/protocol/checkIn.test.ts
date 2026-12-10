@@ -62,7 +62,7 @@ describe("sendCheckIn", () => {
   });
 
   it("returns the parsed response on success", async () => {
-    const mockResponse = { protocolVersion: 1, updateEligibility: "{}", signature: "sig" };
+    const mockResponse = { protocolVersion: 1 };
 
     vi.stubGlobal(
       "fetch",
@@ -193,8 +193,7 @@ describe("sendCheckIn", () => {
   it("fails open (undefined) on a response with an unrecognized protocolVersion", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: () =>
-        Promise.resolve({ protocolVersion: 2, updateEligibility: "{}", signature: "sig" }),
+      json: () => Promise.resolve({ protocolVersion: 2 }),
     });
 
     vi.stubGlobal("fetch", fetchMock);

@@ -17,15 +17,14 @@ describe("postProtocolRequest", () => {
   it("POSTs the body as JSON with a bearer-token header, and returns the parsed response", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: () =>
-        Promise.resolve({ protocolVersion: 1, updateEligibility: "{}", signature: "sig" }),
+      json: () => Promise.resolve({ protocolVersion: 1 }),
     });
 
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await postProtocolRequest(baseParams);
 
-    expect(result).toEqual({ protocolVersion: 1, updateEligibility: "{}", signature: "sig" });
+    expect(result).toEqual({ protocolVersion: 1 });
     const call = fetchMock.mock.calls[0] as [string, RequestInit];
 
     expect(call[0]).toBe(baseParams.url);
@@ -44,8 +43,7 @@ describe("postProtocolRequest", () => {
       "fetch",
       vi.fn().mockResolvedValue({
         ok: true,
-        json: () =>
-          Promise.resolve({ protocolVersion: 2, updateEligibility: "{}", signature: "sig" }),
+        json: () => Promise.resolve({ protocolVersion: 2 }),
       }),
     );
 

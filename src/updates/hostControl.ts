@@ -1,16 +1,11 @@
 import { app } from "electron";
 import type { UpdaterAdapter } from "./adapters/updaterAdapter.js";
-import type { UpdateEligibility } from "./models/eligibility.js";
 import type { UpdateState } from "./models/state.js";
 import { ActionError } from "./models/actionError.js";
-import { checkPreAction } from "./protocol/preActionCheck.js";
-import type { BackendConnection } from "./protocol/wireTypes.js";
 
 export interface HostControlParams {
-  connection: BackendConnection;
   autoDownload: boolean;
   adapter: UpdaterAdapter;
-  getTrustedKeyPem: () => string;
   /** Called with the version about to be applied, immediately before every
    * `quitAndInstall()` call -- the version-expectation marker a later
    * startup compares against to confirm the apply actually landed. */
@@ -19,7 +14,6 @@ export interface HostControlParams {
    * classified -- clears the marker above so the next startup doesn't
    * also report it as an unexplained mismatch. */
   clearVersionExpectation: () => Promise<void>;
-  onEligibility?: ((eligibility: UpdateEligibility) => void) | undefined;
   log?: ((message: string) => void) | undefined;
 }
 
@@ -29,7 +23,7 @@ export interface HostControl {
   settled(): Promise<void>;
 }
 
-/** Fresh eligibility gates actions; automatic denials never reject into the host event loop. */
+/** Native updater actions retain their completion and failure reporting without backend authorization. */
 export function startHostControl(params: HostControlParams): HostControl {
   const pending = new Set<Promise<void>>();
   let action: "download" | "apply" | undefined;
@@ -53,19 +47,6 @@ export function startHostControl(params: HostControlParams): HostControl {
     return operation;
   }
 
-  async function canProceed(stage: "pre-download" | "pre-apply"): Promise<boolean> {
-    const eligibility = await checkPreAction({
-      connection: params.connection,
-      stage,
-      trustedKeyPem: params.getTrustedKeyPem(),
-      log: params.log,
-    });
-
-    if (eligibility) params.onEligibility?.(eligibility);
-
-    return eligibility?.type !== "held";
-  }
-
   function downloadOutcome(state: UpdateState): Error | true | undefined {
     if (state.type === "downloaded") return true;
     if (state.type === "update-cancelled") return new ActionError("cancelled");
@@ -85,8 +66,6 @@ export function startHostControl(params: HostControlParams): HostControl {
     action = "download";
 
     try {
-      if (!(await canProceed("pre-download"))) throw new ActionError("held");
-
       await new Promise<void>((resolve, reject) => {
         settleDownload = (state) => {
           const outcome = downloadOutcome(state);
@@ -128,8 +107,6 @@ export function startHostControl(params: HostControlParams): HostControl {
     action = "apply";
 
     try {
-      if (!(await canProceed("pre-apply"))) throw new ActionError("held");
-
       pendingInstall = false;
       await applyNow();
     } finally {

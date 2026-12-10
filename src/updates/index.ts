@@ -4,7 +4,6 @@ import type { Status, Subscription } from "./models/status.js";
 export type { Config } from "./models/configuration.js";
 export type { Status, Subscription } from "./models/status.js";
 export type { UpdateState as State } from "./models/state.js";
-export type { UpdateEligibility as Eligibility } from "./models/eligibility.js";
 export type {
   Phase,
   FailureCategory,

@@ -7,7 +7,7 @@ export interface PostProtocolRequestParams {
   projectToken: string;
   body: unknown;
   timeoutMs: number;
-  /** Prefixes every log message, e.g. "check-in" or "pre-action-check". */
+  /** Prefixes every log message, e.g. "check-in". */
   label: string;
   log?: ((message: string) => void) | undefined;
 }

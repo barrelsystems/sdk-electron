@@ -141,15 +141,6 @@ describe("init", () => {
     },
   );
 
-  it("throws a typed, synchronous error when holdCacheMaxAge exceeds 7 days", async () => {
-    const { init } = await import("./index.js");
-    const { BarrelConfigError } = await import("./errors.js");
-
-    expect(() =>
-      init({ projectToken: "cred", updates: { holdCacheMaxAge: 8 * 24 * 60 * 60 * 1000 } }),
-    ).toThrow(BarrelConfigError);
-  });
-
   it("throws a typed, synchronous error when not running in Electron's main process", async () => {
     (process as { type?: string }).type = "renderer";
     const { init } = await import("./index.js");
@@ -169,55 +160,6 @@ describe("init", () => {
     init({ projectToken: "cred" });
     expect(() => init({ projectToken: "cred-2" })).not.toThrow();
     await vi.waitFor(() => expect(fakeAdapter.listenerCount()).toBeGreaterThan(0));
-  });
-
-  it("subscription eligibility is undefined before any successful check-in", async () => {
-    const { Updates } = await import("./index.js");
-
-    expect(snapshotOf(Updates).eligibility).toBeUndefined();
-  });
-
-  it("a verified eligibility's releaseNotes doesn't collide with the adapter's own release notes on state", async () => {
-    vi.doMock("./updates/protocol/updateEligibilityVerification.js", () => ({
-      verifyAndParseUpdateEligibility: () => ({
-        type: "eligible",
-        issuedAt: "2026-01-01T00:00:00Z",
-        environment: "production",
-        releaseNotes: "Backend-authored notes.",
-      }),
-    }));
-
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: () =>
-          Promise.resolve({ protocolVersion: 1, updateEligibility: "{}", signature: "sig" }),
-      }),
-    );
-
-    const { init, Updates } = await import("./index.js");
-    const events: unknown[] = [];
-
-    Updates.subscribe((event) => events.push(event));
-    init({ projectToken: "cred" });
-
-    await vi.waitFor(() =>
-      expect(events.at(-1)).toMatchObject({ eligibility: { releaseNotes: expect.any(String) } }),
-    );
-
-    expect(events.at(-1)).toMatchObject({
-      eligibility: { type: "eligible", releaseNotes: "Backend-authored notes." },
-    });
-
-    fakeAdapter.emit({ type: "available", releaseNotes: "Adapter-sourced notes." });
-
-    expect(events.at(-1)).toMatchObject({
-      state: { releaseNotes: "Adapter-sourced notes." },
-      eligibility: { releaseNotes: "Backend-authored notes." },
-    });
-
-    vi.doUnmock("./updates/protocol/updateEligibilityVerification.js");
   });
 
   it("subscription lastError falls back to the most recent buffered updateError fact when the adapter has none in memory", async () => {
@@ -318,7 +260,6 @@ describe("init", () => {
 
     expect(events.at(-1)).toMatchObject({
       state: { type: "checking" },
-      eligibility: undefined,
       lastError: undefined,
     });
   });
@@ -345,7 +286,6 @@ describe("init", () => {
 
     expect(events.at(-1)).toMatchObject({
       state: { type: "available" },
-      eligibility: undefined,
       lastError: undefined,
     });
   });
