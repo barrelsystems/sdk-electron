@@ -6,7 +6,7 @@ Release workflows use the repository toolchain plus Bash, GitHub CLI, jq, tar an
 Run `shellcheck scripts/*.sh` and `bash scripts/test-release.sh` before publication.
 
 1. Update the package version, SDK reporting version where applicable, and changelog in a reviewed PR.
-2. Keep product/package names unchanged for prereleases; use versions such as `0.1.0-beta.1`.
+2. Keep product/package names unchanged for prereleases; keep prerelease identifiers in version metadata.
 3. Run the repository CI and package checks. Record actual native-install coverage without treating an untested platform as verified.
 4. Merge the reviewed changes. Select that exact commit for an immutable `v<version>` tag.
 5. Obtain explicit publication approval before pushing the tag. The tag starts the release workflow.
@@ -43,7 +43,8 @@ Configure npm trusted publishing for `barrelsystems/sdk-electron`, workflow
 `release.yml`, environment `release`. Use Node 24/current npm on the hosted runner.
 The npm organization owner must complete first-package bootstrap before OIDC can
 publish; do not add a permanent npm token as a shortcut.
-Prereleases use the `beta` dist-tag; stable releases use `latest`.
+The supported early-access release uses npm’s `latest` dist-tag so the documented
+versionless installation selects it. The version retains its prerelease suffix.
 
 ## Dependency exception
 
